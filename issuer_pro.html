@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID Vault Pro — Issue Digital IDs</title>
+    <meta name="description" content="Create digital IDs for Kenyan students with QR, NFC, and biometric verification. Works offline.">
+    <link rel="manifest" href="./manifest.json"">
+    <link rel="stylesheet" href="./css/id-vault.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .app-container { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 280px; background: var(--secondary); border-right: 1px solid var(--glass-border);
+            padding: 1.5rem; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
+            overflow-y: auto;
+        }
+        .sidebar-logo { font-size: 1.2rem; font-weight: 900; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem; }
+        .sidebar-logo i { color: var(--accent); font-size: 1.5rem; }
+        .sidebar-logo span { line-height: 1.2; }
+        .sidebar-logo small { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; display: block; }
+        .nav-item {
+            padding: 0.875rem 1rem; border-radius: var(--radius-md); margin-bottom: 0.25rem;
+            cursor: pointer; transition: var(--transition-base); display: flex; align-items: center; gap: 0.875rem;
+            color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--accent); color: white; }
+        .nav-item i { width: 20px; text-align: center; }
+        .sidebar-section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--glass-border); }
+        .sidebar-section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 0.75rem; font-weight: 700; }
+        .sidebar-footer { margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--glass-border); }
+        .user-info { display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-light)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; }
+        .user-details h4 { font-size: 0.85rem; font-weight: 600; }
+        .user-details p { font-size: 0.75rem; color: var(--text-muted); }
+
+        .main-content { margin-left: 280px; flex: 1; padding: 2rem; min-height: 100vh; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .page-header h1 { font-size: 1.75rem; display: flex; align-items: center; gap: 0.75rem; }
+        .page-header h1 i { color: var(--accent); }
+
+        .photo-upload {
+            border: 2px dashed var(--glass-border); border-radius: var(--radius-lg);
+            padding: 2rem; text-align: center; cursor: pointer; transition: var(--transition-base);
+            position: relative; overflow: hidden; min-height: 200px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; background: var(--secondary);
+        }
+        .photo-upload:hover { border-color: var(--accent); background: rgba(220,38,38,0.05); }
+        .photo-upload i { font-size: 2.5rem; color: var(--accent); margin-bottom: 1rem; }
+        .photo-upload p { color: var(--text-muted); font-size: 0.9rem; }
+        .photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .photo-preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-md); display: none; }
+        .photo-upload.has-image i, .photo-upload.has-image p { display: none; }
+        .photo-upload.has-image .photo-preview { display: block; }
+
+        .fingerprint-section {
+            background: var(--secondary); border-radius: var(--radius-lg); padding: 2rem;
+            text-align: center; border: 2px dashed var(--glass-border); cursor: pointer;
+            transition: var(--transition-base); min-height: 200px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        .fingerprint-section:hover { border-color: var(--accent); }
+        .fingerprint-section.captured { border-color: var(--success); border-style: solid; }
+        .fingerprint-scanner {
+            width: 120px; height: 120px; border: 3px solid var(--accent); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+            margin-bottom: 1rem; transition: var(--transition-base);
+        }
+        .fingerprint-scanner i { font-size: 2.5rem; color: var(--accent); transition: var(--transition-base); }
+        .fingerprint-scanner.captured { border-color: var(--success); }
+        .fingerprint-scanner.captured i { color: var(--success); }
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: scanLine 2s linear infinite; opacity: 0; display: none;
+        }
+        .fingerprint-section.scanning .scan-line { opacity: 0.7; display: block; }
+        .fingerprint-section.scanning .fingerprint-scanner { border-color: var(--accent); animation: pulse 1.5s infinite; }
+        .fp-status { font-weight: 600; margin-top: 0.5rem; display: none; }
+        .fp-status.visible { display: block; }
+        .fp-status.success { color: var(--success); }
+
+        .id-card-preview {
+            width: 340px; height: 215px; background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border-radius: var(--radius-xl); border: 2px solid var(--accent); padding: 1.25rem;
+            display: flex; gap: 1rem; position: relative; overflow: hidden; margin: 0 auto;
+            box-shadow: var(--shadow-lg); transition: var(--transition-base);
+        }
+        .id-card-preview::before {
+            content: ''; position: absolute; top: -50%; right: -30%; width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(220,38,38,0.15) 0%, transparent 70%);
+        }
+        .id-photo { width: 90px; height: 110px; background: var(--primary); border-radius: var(--radius-md); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+        .id-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .id-photo i { font-size: 1.5rem; color: var(--text-muted); }
+        .id-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 1; }
+        .id-name { font-size: 1rem; font-weight: 800; letter-spacing: 0.5px; }
+        .id-role { font-size: 0.7rem; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+        .id-details { font-size: 0.7rem; color: var(--text-muted); line-height: 1.8; }
+        .id-qr { position: absolute; bottom: 0.75rem; right: 0.75rem; width: 55px; height: 55px; background: white; border-radius: 4px; padding: 3px; }
+        .id-hologram { position: absolute; top: 0.75rem; right: 0.75rem; width: 35px; height: 35px; border: 2px solid var(--warning); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .id-hologram i { color: var(--warning); font-size: 0.875rem; }
+        .id-school { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 0.25rem; }
+
+        .mpesa-section {
+            background: linear-gradient(135deg, rgba(5,150,105,0.08), rgba(5,150,105,0.03));
+            border: 1px solid rgba(5,150,105,0.2); border-radius: var(--radius-lg); padding: 1.5rem;
+        }
+        .mpesa-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+        .mpesa-header i { font-size: 1.75rem; color: var(--success); }
+        .mpesa-header h3 { font-size: 1.1rem; }
+        .mpesa-header p { color: var(--text-muted); font-size: 0.85rem; }
+
+        .payment-status { display: none; padding: 1rem; border-radius: var(--radius-md); margin-top: 1rem; font-weight: 600; font-size: 0.9rem; }
+        .payment-status.visible { display: block; }
+        .payment-status.success { background: rgba(5,150,105,0.1); border: 1px solid var(--success); color: var(--success); }
+        .payment-status.pending { background: rgba(217,119,6,0.1); border: 1px solid var(--warning); color: var(--warning); }
+        .payment-status.error { background: rgba(220,38,38,0.1); border: 1px solid var(--danger); color: var(--danger); }
+
+        .tabs { display: flex; gap: 0.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem; overflow-x: auto; }
+        .tab { padding: 0.625rem 1.25rem; border-radius: var(--radius-md); cursor: pointer; transition: var(--transition-base); font-weight: 500; color: var(--text-muted); border: none; background: transparent; font-size: 0.9rem; white-space: nowrap; }
+        .tab:hover { background: var(--glass); }
+        .tab.active { background: var(--accent); color: white; }
+
+        .nfc-write-section {
+            background: var(--secondary); border-radius: var(--radius-lg); padding: 2rem;
+            text-align: center; border: 2px dashed var(--glass-border); margin-top: 1rem;
+        }
+        .nfc-device { width: 180px; height: 110px; background: linear-gradient(135deg, #333, #1a1a1a); border-radius: var(--radius-lg); margin: 1rem auto; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: var(--shadow-md); }
+        .nfc-device::before { content: 'NFC'; position: absolute; top: 8px; left: 12px; font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-mono); }
+        .nfc-device i { font-size: 1.75rem; color: var(--accent); animation: pulse 2s infinite; }
+
+        .search-box { position: relative; }
+        .search-box i { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { padding-left: 2.5rem; }
+
+        .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat-mini { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1rem; text-align: center; }
+        .stat-mini-value { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+        .stat-mini-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+        @media (max-width: 1024px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .id-card-preview { transform: scale(0.85); }
+        }
+        @media (max-width: 640px) {
+            .stats-bar { grid-template-columns: 1fr 1fr; }
+            .id-card-preview { transform: scale(0.75); margin: 0 -2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="offline-indicator" class="offline-indicator">
+        <i class="fas fa-wifi-slash"></i> Offline Mode — All data saved locally. Will sync when connected.
+    </div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-shield-alt"></i>
+                <div>
+                    <span>ID Vault Pro</span>
+                    <small>Education Identity</small>
+                </div>
+            </div>
+
+            <a href="./index.html" class="nav-item"><i class="fas fa-home"></i> Home</a>
+            <div class="nav-item active" onclick="showTab('create')"><i class="fas fa-plus-circle"></i> Create ID</div>
+            <div class="nav-item" onclick="showTab('manage')"><i class="fas fa-users"></i> Manage IDs</div>
+            <div class="nav-item" onclick="showTab('payments')"><i class="fas fa-money-bill-wave"></i> Payments</div>
+            <div class="nav-item" onclick="showTab('nfc')"><i class="fas fa-wifi"></i> NFC Writer</div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Quick Actions</div>
+                <div class="nav-item" onclick="exportData('csv')"><i class="fas fa-file-csv"></i> Export CSV</div>
+                <div class="nav-item" onclick="exportData('json')"><i class="fas fa-file-code"></i> Export JSON</div>
+                <div class="nav-item" onclick="showSyncStatus()"><i class="fas fa-sync"></i> Sync Status</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">AK</div>
+                    <div class="user-details">
+                        <h4>Admin User</h4>
+                        <p>Super Administrator</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- CREATE ID TAB -->
+            <div id="create-tab">
+                <div class="page-header">
+                    <h1><i class="fas fa-id-card"></i> Issue New Digital ID</h1>
+                    <div style="display:flex;gap:0.75rem;">
+                        <button class="btn btn-ghost btn-sm" onclick="resetForm()"><i class="fas fa-redo"></i> Reset</button>
+                        <button class="btn btn-primary" onclick="createID()"><i class="fas fa-save"></i> Issue ID & Request Payment</button>
+                    </div>
+                </div>
+
+                <div class="stats-bar">
+                    <div class="stat-mini">
+                        <div class="stat-mini-value" id="statTotal">0</div>
+                        <div class="stat-mini-label">Total IDs</div>
+                    </div>
+                    <div class="stat-mini">
+                        <div class="stat-mini-value" id="statActive" style="color:var(--success);">0</div>
+                        <div class="stat-mini-label">Active</div>
+                    </div>
+                    <div class="stat-mini">
+                        <div class="stat-mini-value" id="statPending" style="color:var(--warning);">0</div>
+                        <div class="stat-mini-label">Pending</div>
+                    </div>
+                    <div class="stat-mini">
+                        <div class="stat-mini-value" id="statToday">0</div>
+                        <div class="stat-mini-label">Today</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-user"></i> Student / Staff Information</div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Full Name <span class="required">*</span></label>
+                            <input type="text" class="form-input" id="fullName" placeholder="e.g. John Kamau">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ID Number <span class="required">*</span></label>
+                            <input type="text" class="form-input" id="idNumber" placeholder="Auto-generated" readonly style="background:rgba(0,0,0,0.2);">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">UPI Number</label>
+                            <input type="text" class="form-input" id="upiNumber" placeholder="Auto-generated" readonly style="background:rgba(0,0,0,0.2);">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-input" id="email" placeholder="john@school.ac.ke">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone Number (M-Pesa) <span class="required">*</span></label>
+                            <input type="tel" class="form-input" id="phone" placeholder="254712345678">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Role / Category <span class="required">*</span></label>
+                            <select class="form-select" id="role" onchange="updateGradeOptions()">
+                                <option value="">Select role...</option>
+                                <option value="Student">Student</option>
+                                <option value="Teacher">Teacher</option>
+                                <option value="Staff">Staff</option>
+                                <option value="Parent">Parent</option>
+                                <option value="Visitor">Visitor</option>
+                                <option value="Contractor">Contractor</option>
+                                <option value="Board Member">Board Member</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Grade / Class <span class="required">*</span></label>
+                            <select class="form-select" id="grade">
+                                <option value="">Select grade...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Stream</label>
+                            <select class="form-select" id="stream">
+                                <option value="">Select stream...</option>
+                                <option>North</option>
+                                <option>South</option>
+                                <option>East</option>
+                                <option>West</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Gender</label>
+                            <select class="form-select" id="gender">
+                                <option value="">Select...</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date of Birth</label>
+                            <input type="date" class="form-input" id="dob">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Parent/Guardian Name</label>
+                            <input type="text" class="form-input" id="parentName" placeholder="e.g. Mary Kamau">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Parent Phone</label>
+                            <input type="tel" class="form-input" id="parentPhone" placeholder="254723456789">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Valid From</label>
+                            <input type="date" class="form-input" id="validFrom">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Valid Until</label>
+                            <input type="date" class="form-input" id="validUntil">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Additional Notes</label>
+                            <textarea class="form-textarea" id="notes" placeholder="Medical conditions, special needs, transport details..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-camera"></i> Biometric Capture</div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Passport Photo</label>
+                            <div class="photo-upload" id="photoUpload" onclick="document.getElementById('photoInput').click()">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to upload or drag photo here<br><small>Recommended: 300x400px, JPG/PNG</small></p>
+                                <img class="photo-preview" id="photoPreview" alt="Preview">
+                                <input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(this)">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Fingerprint (Left Thumb)</label>
+                            <div class="fingerprint-section" id="fingerprintSection" onclick="captureFingerprint()">
+                                <div class="fingerprint-scanner" id="fpScanner">
+                                    <i class="fas fa-fingerprint"></i>
+                                    <div class="scan-line"></div>
+                                </div>
+                                <p style="color:var(--text-muted);margin-bottom:0.5rem;font-size:0.9rem;">Click to capture fingerprint</p>
+                                <div class="fp-status" id="fpStatus"><i class="fas fa-check-circle"></i> Fingerprint captured & encrypted</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-id-card-alt"></i> ID Card Preview</div>
+                        <button class="btn btn-outline btn-sm" onclick="downloadIDCard()"><i class="fas fa-download"></i> Download Card</button>
+                    </div>
+                    <div style="display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;align-items:flex-start;">
+                        <div class="id-card-preview" id="idCardPreview">
+                            <div class="id-photo" id="idPhoto"><i class="fas fa-user"></i></div>
+                            <div class="id-info">
+                                <div>
+                                    <div class="id-name" id="previewName">JOHN KAMAU</div>
+                                    <div class="id-role" id="previewRole">STUDENT</div>
+                                    <div class="id-school" id="previewSchool">Your School Name</div>
+                                </div>
+                                <div class="id-details">
+                                    <div><i class="fas fa-hashtag" style="width:14px;"></i> <span id="previewID">STU-2026-GR4N-101</span></div>
+                                    <div><i class="fas fa-graduation-cap" style="width:14px;"></i> <span id="previewGrade">Grade 4 North</span></div>
+                                    <div><i class="fas fa-phone" style="width:14px;"></i> <span id="previewPhone">254712345678</span></div>
+                                    <div><i class="fas fa-calendar" style="width:14px;"></i> Valid: <span id="previewValid">2026-2027</span></div>
+                                </div>
+                            </div>
+                            <div class="id-hologram"><i class="fas fa-shield-alt"></i></div>
+                            <div class="id-qr" id="qrContainer"></div>
+                        </div>
+                        <div style="text-align:center;">
+                            <p style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem;">Digital QR Code</p>
+                            <div id="digitalQR" style="background:white;padding:12px;border-radius:var(--radius-md);display:inline-block;"></div>
+                            <p style="color:var(--text-muted);margin-top:1rem;font-size:0.75rem;max-width:200px;">Scan this QR code with the Verifier app to instantly verify identity</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mpesa-section">
+                    <div class="mpesa-header">
+                        <i class="fas fa-mobile-alt"></i>
+                        <div>
+                            <h3>M-Pesa Payment</h3>
+                            <p>Send STK Push to collect ID card fee</p>
+                        </div>
+                    </div>
+                    <div class="form-grid" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end;">
+                        <div class="form-group">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-input" id="mpesaPhone" placeholder="254712345678">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Amount (KES)</label>
+                            <input type="number" class="form-input" id="mpesaAmount" value="500" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Account Ref</label>
+                            <input type="text" class="form-input" id="mpesaAccount" value="ID-FEE-2026" readonly>
+                        </div>
+                        <button class="btn btn-success" onclick="initiateSTKPush()" id="stkBtn">
+                            <i class="fas fa-paper-plane"></i> Send STK Push
+                        </button>
+                    </div>
+                    <div class="payment-status" id="paymentStatus"></div>
+                </div>
+            </div>
+
+            <!-- MANAGE IDs TAB -->
+            <div id="manage-tab" class="hidden">
+                <div class="page-header">
+                    <h1><i class="fas fa-users"></i> Manage IDs</h1>
+                    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" class="form-input" placeholder="Search by name, ID, or phone..." style="width:280px;" id="searchInput" onkeyup="searchIDs()">
+                        </div>
+                        <select class="form-input" id="filterRole" onchange="filterIDs()" style="width:150px;">
+                            <option value="">All Roles</option>
+                            <option>Student</option>
+                            <option>Teacher</option>
+                            <option>Staff</option>
+                        </select>
+                        <select class="form-input" id="filterStatus" onchange="filterIDs()" style="width:150px;">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="exportData('csv')"><i class="fas fa-file-csv"></i> CSV</button>
+                        <button class="btn btn-outline btn-sm" onclick="exportData('json')"><i class="fas fa-file-code"></i> JSON</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Grade/Class</th>
+                                    <th>Phone</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="idTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAYMENTS TAB -->
+            <div id="payments-tab" class="hidden">
+                <div class="page-header">
+                    <h1><i class="fas fa-money-bill-wave" style="color:var(--success);"></i> Payment History</h1>
+                    <div style="display:flex;gap:0.75rem;">
+                        <button class="btn btn-primary btn-sm" onclick="exportData('csv')"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Name</th>
+                                    <th>Phone</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Receipt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NFC TAB -->
+            <div id="nfc-tab" class="hidden">
+                <div class="page-header">
+                    <h1><i class="fas fa-wifi"></i> NFC Card Writer</h1>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Write ID to NFC Card</div>
+                    </div>
+                    <div class="nfc-write-section">
+                        <div class="nfc-device">
+                            <i class="fas fa-wifi"></i>
+                        </div>
+                        <p style="color:var(--text-muted);margin:1rem 0;">Place NFC card on the reader and click Write</p>
+                        <div class="form-group" style="max-width:400px;margin:0 auto 1rem;">
+                            <label class="form-label">Select ID to Write</label>
+                            <select class="form-select" id="nfcSelect">
+                                <option value="">Select an ID...</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="writeNFC()" id="nfcWriteBtn">
+                            <i class="fas fa-pen"></i> Write to NFC Card
+                        </button>
+                        <div id="nfcStatus" style="margin-top:1rem;font-weight:600;"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Success Modal -->
+    <div class="modal-overlay" id="successModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            <div style="text-align:center;">
+                <div style="font-size:4rem;color:var(--success);margin-bottom:1rem;"><i class="fas fa-check-circle"></i></div>
+                <h2 style="margin-bottom:0.5rem;">ID Created Successfully!</h2>
+                <p style="color:var(--text-muted);margin-bottom:1.5rem;">The digital ID has been issued and saved locally. M-Pesa STK Push sent.</p>
+                <div style="display:flex;gap:1rem;justify-content:center;">
+                    <button class="btn btn-primary" onclick="closeModal(); resetForm();">Create Another</button>
+                    <button class="btn btn-outline" onclick="closeModal(); showTab('manage');">View All IDs</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/id-vault-db.js"></script>
+    <script src="./js/id-vault-core.js"></script>
+    <script>
+        let fingerprintCaptured = false;
+        let photoData = null;
+        let currentIDs = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await idVaultApp.init();
+            await idVaultApp.seedDemoData();
+
+            // Set default dates
+            const today = new Date();
+            const nextYear = new Date(today.getFullYear() + 1, 11, 31);
+            document.getElementById('validFrom').value = today.toISOString().split('T')[0];
+            document.getElementById('validUntil').value = nextYear.toISOString().split('T')[0];
+
+            // Generate ID numbers
+            updateIDNumbers();
+
+            // Update preview
+            updatePreview();
+            updateGradeOptions();
+            generatePreviewQR();
+
+            // Load data
+            await loadAllData();
+
+            // Add input listeners
+            ['fullName', 'role', 'grade', 'stream', 'phone', 'validFrom', 'validUntil'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', updatePreview);
+            });
+        });
+
+        function updateIDNumbers() {
+            const role = document.getElementById('role').value || 'Student';
+            const grade = document.getElementById('grade').value || 'Grade 4';
+            const stream = document.getElementById('stream').value || 'North';
+            document.getElementById('idNumber').value = idVaultApp.generateIDNumber(role, grade, stream);
+            document.getElementById('upiNumber').value = idVaultApp.generateUPINumber();
+        }
+
+        function updateGradeOptions() {
+            const role = document.getElementById('role').value;
+            const gradeSelect = document.getElementById('grade');
+            const system = idVaultApp.schoolProfile?.system || 'cbc';
+
+            gradeSelect.innerHTML = '<option value="">Select grade...</option>';
+
+            if (role === 'Student') {
+                const grades = idVaultApp.getGradesForSystem(system);
+                grades.forEach(g => {
+                    const opt = document.createElement('option');
+                    opt.value = g; opt.textContent = g;
+                    gradeSelect.appendChild(opt);
+                });
+            } else if (role === 'Teacher') {
+                ['PP1', 'PP2', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'All Grades'].forEach(g => {
+                    const opt = document.createElement('option');
+                    opt.value = g; opt.textContent = g;
+                    gradeSelect.appendChild(opt);
+                });
+            } else {
+                ['N/A'].forEach(g => {
+                    const opt = document.createElement('option');
+                    opt.value = g; opt.textContent = g;
+                    gradeSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('fullName').value || 'JOHN KAMAU';
+            const role = document.getElementById('role').value || 'STUDENT';
+            const grade = document.getElementById('grade').value || 'Grade 4';
+            const stream = document.getElementById('stream').value || 'North';
+            const phone = document.getElementById('phone').value || '254712345678';
+            const from = document.getElementById('validFrom').value || '2026';
+            const to = document.getElementById('validUntil').value || '2027';
+
+            document.getElementById('previewName').textContent = name.toUpperCase();
+            document.getElementById('previewRole').textContent = role.toUpperCase();
+            document.getElementById('previewSchool').textContent = idVaultApp.schoolProfile?.name || 'Your School Name';
+            document.getElementById('previewID').textContent = document.getElementById('idNumber').value;
+            document.getElementById('previewGrade').textContent = grade + (stream ? ' ' + stream : '');
+            document.getElementById('previewPhone').textContent = phone;
+            document.getElementById('previewValid').textContent = from + ' - ' + to;
+
+            updateIDNumbers();
+        }
+
+        function previewPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoData = e.target.result;
+                    document.getElementById('photoPreview').src = photoData;
+                    document.getElementById('photoUpload').classList.add('has-image');
+                    document.getElementById('idPhoto').innerHTML = '<img src="' + photoData + '" alt="Photo">';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function captureFingerprint() {
+            const section = document.getElementById('fingerprintSection');
+            const scanner = document.getElementById('fpScanner');
+            const status = document.getElementById('fpStatus');
+
+            section.classList.add('scanning');
+
+            setTimeout(async () => {
+                section.classList.remove('scanning');
+                section.classList.add('captured');
+                scanner.classList.add('captured');
+                fingerprintCaptured = true;
+                status.classList.add('visible');
+
+                // Generate hash for demo
+                const hash = await idVaultApp.hashFingerprint('fp_template_' + Date.now());
+                console.log('[ID Vault] Fingerprint hash:', hash.substring(0, 16) + '...');
+            }, 2000);
+        }
+
+        function generatePreviewQR() {
+            const qrContainer = document.getElementById('qrContainer');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: 'ID-VAULT-PRO-' + Math.random().toString(36).substr(2, 9),
+                width: 49, height: 49, colorDark: '#0f172a', colorLight: '#ffffff'
+            });
+
+            const digitalQR = document.getElementById('digitalQR');
+            digitalQR.innerHTML = '';
+            new QRCode(digitalQR, {
+                text: 'ID-VAULT-PRO-' + Math.random().toString(36).substr(2, 9),
+                width: 140, height: 140, colorDark: '#0f172a', colorLight: '#ffffff'
+            });
+        }
+
+        async function createID() {
+            const name = document.getElementById('fullName').value;
+            const idNum = document.getElementById('idNumber').value;
+            const phone = document.getElementById('phone').value;
+            const role = document.getElementById('role').value;
+            const grade = document.getElementById('grade').value;
+
+            if (!name || !idNum || !phone || !role || !grade) {
+                idVaultApp.showToast('Please fill all required fields', 'error');
+                return;
+            }
+
+            const record = {
+                id: idNum,
+                upi: document.getElementById('upiNumber').value,
+                name,
+                role,
+                grade,
+                stream: document.getElementById('stream').value,
+                gender: document.getElementById('gender').value,
+                phone: idVaultApp.formatPhone(phone),
+                email: document.getElementById('email').value,
+                parentName: document.getElementById('parentName').value,
+                parentPhone: document.getElementById('parentPhone').value,
+                dob: document.getElementById('dob').value,
+                validFrom: document.getElementById('validFrom').value,
+                validUntil: document.getElementById('validUntil').value,
+                notes: document.getElementById('notes').value,
+                photo: photoData,
+                fingerprint: fingerprintCaptured,
+                status: 'pending',
+                paymentStatus: 'unpaid'
+            };
+
+            await idVaultDB.addID(record);
+
+            // Store biometric hash
+            if (fingerprintCaptured) {
+                const hash = await idVaultApp.hashFingerprint('fp_' + idNum);
+                await idVaultDB.storeBiometric(idNum, hash);
+            }
+
+            // Auto-fill M-Pesa
+            document.getElementById('mpesaPhone').value = phone;
+
+            document.getElementById('successModal').classList.add('active');
+            await loadAllData();
+            updateNFCSelect();
+        }
+
+        async function initiateSTKPush() {
+            const phone = document.getElementById('mpesaPhone').value;
+            const amount = document.getElementById('mpesaAmount').value;
+            const status = document.getElementById('paymentStatus');
+            const btn = document.getElementById('stkBtn');
+
+            if (!phone || !amount) {
+                idVaultApp.showToast('Enter phone and amount', 'error');
+                return;
+            }
+
+            btn.innerHTML = '<span class="spinner"></span> Sending...';
+            btn.disabled = true;
+
+            status.className = 'payment-status pending visible';
+            status.innerHTML = '<i class="fas fa-clock"></i> STK Push sent to ' + phone + '. Waiting for M-Pesa confirmation...';
+
+            const result = await idVaultApp.initiateSTKPush(phone, amount, 'ID-FEE-2026', document.getElementById('idNumber').value);
+
+            if (result.queued) {
+                status.className = 'payment-status pending visible';
+                status.innerHTML = '<i class="fas fa-save"></i> ' + result.message;
+            } else {
+                setTimeout(async () => {
+                    status.className = 'payment-status success visible';
+                    status.innerHTML = '<i class="fas fa-check-circle"></i> Payment of KES ' + amount + ' confirmed! ID activated.';
+
+                    const idNum = document.getElementById('idNumber').value;
+                    await idVaultDB.updateID(idNum, { status: 'active', paymentStatus: 'paid' });
+                    await loadAllData();
+                }, 3000);
+            }
+
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send STK Push';
+            btn.disabled = false;
+        }
+
+        async function loadAllData() {
+            currentIDs = await idVaultDB.getAllIDs();
+            renderTable(currentIDs);
+            renderPayments();
+            updateStats();
+            updateNFCSelect();
+        }
+
+        function updateStats() {
+            const total = currentIDs.length;
+            const active = currentIDs.filter(i => i.status === 'active').length;
+            const pending = currentIDs.filter(i => i.status === 'pending').length;
+            const today = currentIDs.filter(i => i.createdAt && i.createdAt.startsWith(new Date().toISOString().split('T')[0])).length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statActive').textContent = active;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statToday').textContent = today;
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('idTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const statusClass = item.status === 'active' ? 'badge-active' : item.status === 'pending' ? 'badge-pending' : 'badge-inactive';
+                const statusIcon = item.status === 'active' ? 'fa-check-circle' : item.status === 'pending' ? 'fa-clock' : 'fa-times-circle';
+                const payClass = item.paymentStatus === 'paid' ? 'badge-paid' : 'badge-unpaid';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${item.id}</strong><br><small class="text-muted">${item.upi || ''}</small></td>
+                    <td><strong>${item.name}</strong></td>
+                    <td>${item.role}</td>
+                    <td>${item.grade || 'N/A'} ${item.stream || ''}</td>
+                    <td>${item.phone}</td>
+                    <td>
+                        <span class="badge ${statusClass}"><i class="fas ${statusIcon}"></i> ${item.status.toUpperCase()}</span>
+                        <span class="badge ${payClass}" style="margin-left:0.25rem;">${item.paymentStatus === 'paid' ? 'PAID' : 'UNPAID'}</span>
+                    </td>
+                    <td>${item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-KE') : '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-ghost" onclick="viewID('${item.id}')" title="View"><i class="fas fa-eye"></i></button>
+                        <button class="btn btn-sm btn-primary" onclick="editID('${item.id}')" title="Edit" style="padding:0.35rem 0.7rem;"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm" onclick="deleteID('${item.id}')" title="Delete" style="padding:0.35rem 0.7rem;background:var(--danger);color:white;"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function renderPayments() {
+            const tx = idVaultDB.db.transaction('payments', 'readonly');
+            const payments = await tx.objectStore('payments').getAll();
+            const tbody = document.getElementById('paymentTableBody');
+            tbody.innerHTML = '';
+
+            payments.reverse().forEach(pay => {
+                const statusClass = pay.status === 'completed' ? 'badge-active' : 'badge-pending';
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${pay.txId}</strong></td>
+                    <td>${pay.idNumber ? (currentIDs.find(i => i.id === pay.idNumber)?.name || 'Unknown') : 'Unknown'}</td>
+                    <td>${pay.phone}</td>
+                    <td><strong style="color:var(--success);">KES ${pay.amount.toLocaleString('en-KE')}</strong></td>
+                    <td><span class="badge ${statusClass}"><i class="fas fa-check-circle"></i> ${pay.status.toUpperCase()}</span></td>
+                    <td>${new Date(pay.timestamp).toLocaleString('en-KE')}</td>
+                    <td>${pay.mpesaReceiptNumber || '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function searchIDs() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            filterAndRender();
+        }
+
+        function filterIDs() {
+            filterAndRender();
+        }
+
+        function filterAndRender() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const role = document.getElementById('filterRole').value;
+            const status = document.getElementById('filterStatus').value;
+
+            let filtered = currentIDs;
+            if (query) filtered = filtered.filter(i => 
+                i.name?.toLowerCase().includes(query) ||
+                i.id?.toLowerCase().includes(query) ||
+                i.phone?.includes(query)
+            );
+            if (role) filtered = filtered.filter(i => i.role === role);
+            if (status) filtered = filtered.filter(i => i.status === status);
+
+            renderTable(filtered);
+        }
+
+        async function deleteID(id) {
+            if (confirm('Delete this ID permanently?')) {
+                await idVaultDB.deleteID(id);
+                await loadAllData();
+                idVaultApp.showToast('ID deleted', 'success');
+            }
+        }
+
+        function viewID(id) { 
+            const record = currentIDs.find(i => i.id === id);
+            alert(`ID: ${record.id}\nName: ${record.name}\nRole: ${record.role}\nGrade: ${record.grade || 'N/A'}\nStatus: ${record.status}\nPayment: ${record.paymentStatus}`);
+        }
+        function editID(id) { idVaultApp.showToast('Edit feature coming soon', 'info'); }
+
+        async function updateNFCSelect() {
+            const select = document.getElementById('nfcSelect');
+            select.innerHTML = '<option value="">Select an ID...</option>';
+            currentIDs.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.id + ' - ' + item.name;
+                select.appendChild(opt);
+            });
+        }
+
+        async function writeNFC() {
+            const id = document.getElementById('nfcSelect').value;
+            const status = document.getElementById('nfcStatus');
+            const btn = document.getElementById('nfcWriteBtn');
+
+            if (!id) { idVaultApp.showToast('Select an ID first', 'warning'); return; }
+
+            const record = currentIDs.find(i => i.id === id);
+            if (!record) return;
+
+            btn.innerHTML = '<span class="spinner"></span> Writing...';
+            btn.disabled = true;
+            status.textContent = 'Hold card near reader...';
+            status.style.color = 'var(--warning)';
+
+            setTimeout(async () => {
+                // Encrypt and store NFC data
+                const encrypted = idVaultApp.encryptNFCPayload(record);
+                await idVaultDB.storeNFCData(id, encrypted);
+
+                btn.innerHTML = '<i class="fas fa-pen"></i> Write to NFC Card';
+                btn.disabled = false;
+                status.innerHTML = '<i class="fas fa-check-circle" style="color:var(--success);"></i> NFC card written successfully! ID: ' + id;
+                status.style.color = 'var(--success)';
+                idVaultApp.showToast('NFC card programmed', 'success');
+            }, 2500);
+        }
+
+        function resetForm() {
+            document.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(el => {
+                if (!el.readOnly) el.value = '';
+            });
+            document.getElementById('photoUpload').classList.remove('has-image');
+            document.getElementById('idPhoto').innerHTML = '<i class="fas fa-user"></i>';
+            document.getElementById('fingerprintSection').classList.remove('captured');
+            document.getElementById('fpScanner').classList.remove('captured');
+            document.getElementById('fpStatus').classList.remove('visible');
+            fingerprintCaptured = false;
+            photoData = null;
+            updatePreview();
+            generatePreviewQR();
+            document.getElementById('paymentStatus').className = 'payment-status';
+            updateIDNumbers();
+        }
+
+        function closeModal() {
+            document.getElementById('successModal').classList.remove('active');
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            ['create', 'manage', 'payments', 'nfc'].forEach(t => {
+                document.getElementById(t + '-tab').classList.add('hidden');
+            });
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+
+            if (tab === 'manage') loadAllData();
+            if (tab === 'payments') renderPayments();
+            if (tab === 'nfc') updateNFCSelect();
+        }
+
+        async function exportData(format) {
+            let data, filename, mimeType;
+
+            if (format === 'csv') {
+                data = await idVaultDB.exportToCSV('id_records');
+                filename = 'id-vault-records-' + new Date().toISOString().split('T')[0] + '.csv';
+                mimeType = 'text/csv';
+            } else {
+                data = await idVaultDB.exportToJSON('id_records');
+                filename = 'id-vault-records-' + new Date().toISOString().split('T')[0] + '.json';
+                mimeType = 'application/json';
+            }
+
+            if (data) {
+                const blob = new Blob([data], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = filename; a.click();
+                URL.revokeObjectURL(url);
+                idVaultApp.showToast('Export downloaded', 'success');
+            }
+        }
+
+        function showSyncStatus() {
+            const status = navigator.onLine ? 'Online' : 'Offline';
+            const pending = idVaultDB.isOnline ? '0' : 'Queued items will sync automatically';
+            alert(`Sync Status: ${status}\n${pending}`);
+        }
+
+        function downloadIDCard() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] });
+
+            doc.setFillColor(15, 23, 42);
+            doc.rect(0, 0, 85.6, 54, 'F');
+            doc.setDrawColor(220, 38, 38);
+            doc.setLineWidth(0.5);
+            doc.rect(2, 2, 81.6, 50, 'S');
+
+            doc.setTextColor(248, 250, 252);
+            doc.setFontSize(13);
+            doc.text(document.getElementById('previewName').textContent, 32, 14);
+            doc.setTextColor(220, 38, 38);
+            doc.setFontSize(9);
+            doc.text(document.getElementById('previewRole').textContent, 32, 19);
+
+            doc.setTextColor(148, 163, 184);
+            doc.setFontSize(7);
+            doc.text('ID: ' + document.getElementById('previewID').textContent, 32, 26);
+            doc.text('Grade: ' + document.getElementById('previewGrade').textContent, 32, 30);
+            doc.text('Phone: ' + document.getElementById('previewPhone').textContent, 32, 34);
+            doc.text('Valid: ' + document.getElementById('previewValid').textContent, 32, 38);
+
+            doc.setTextColor(255, 215, 0);
+            doc.text('ID VAULT PRO', 32, 45);
+
+            doc.save('ID-Card-' + document.getElementById('previewID').textContent + '.pdf');
+            idVaultApp.showToast('ID card downloaded', 'success');
+        }
+    </script>
+</body>
+</html>

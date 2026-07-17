@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ID Vault Pro — Verify</title>
+    <meta name="description" content="Offline identity verification for Kenyan schools. QR, NFC, and biometric.">
+    <link rel="manifest" href="./manifest.json"">
+    <link rel="stylesheet" href="./css/id-vault.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        .verifier-app { min-height: 100vh; display: flex; flex-direction: column; background: var(--primary); }
+
+        .verifier-header {
+            padding: 1.5rem 1.25rem 1rem;
+            text-align: center;
+            background: linear-gradient(180deg, var(--secondary), transparent);
+        }
+        .verifier-header h1 { font-size: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .verifier-header h1 i { color: var(--accent); font-size: 1.5rem; }
+        .verifier-header p { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem; }
+        .verifier-header .school-name { font-size: 0.75rem; color: var(--accent); font-weight: 600; margin-top: 0.5rem; }
+
+        .mode-selector {
+            display: flex; gap: 0.5rem; padding: 0 1rem 1rem;
+            overflow-x: auto; scrollbar-width: none;
+        }
+        .mode-selector::-webkit-scrollbar { display: none; }
+        .mode-btn {
+            flex: 1; min-width: 100px; padding: 0.875rem 0.5rem; border-radius: var(--radius-lg);
+            border: 1px solid var(--glass-border); background: var(--glass);
+            color: var(--text-muted); cursor: pointer; transition: var(--transition-base);
+            font-weight: 600; font-size: 0.8rem; display: flex; flex-direction: column;
+            align-items: center; gap: 0.5rem;
+        }
+        .mode-btn i { font-size: 1.25rem; }
+        .mode-btn:hover { background: var(--glass-hover); border-color: var(--accent); }
+        .mode-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: white; border-color: var(--accent); box-shadow: var(--shadow-glow); }
+
+        .verify-area {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 1rem; position: relative; min-height: 350px;
+        }
+
+        /* QR Scanner */
+        .scanner-container { position: relative; width: 280px; height: 280px; }
+        .scanner-frame {
+            width: 100%; height: 100%; border: 3px solid var(--accent); border-radius: var(--radius-xl);
+            position: relative; overflow: hidden; background: var(--secondary);
+            box-shadow: 0 0 40px rgba(220,38,38,0.2);
+        }
+        .scanner-frame::before, .scanner-frame::after {
+            content: ''; position: absolute; width: 30px; height: 30px; border: 3px solid var(--accent); z-index: 2;
+        }
+        .scanner-frame::before { top: -3px; left: -3px; border-right: none; border-bottom: none; border-radius: var(--radius-xl) 0 0 0; }
+        .scanner-frame::after { bottom: -3px; right: -3px; border-left: none; border-top: none; border-radius: 0 0 var(--radius-xl) 0; }
+        .scanner-laser {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            box-shadow: 0 0 10px var(--accent); animation: scanLaser 2.5s linear infinite; z-index: 3;
+        }
+        @keyframes scanLaser { 0% { top: 0; } 100% { top: 100%; } }
+        #qr-reader { width: 260px !important; height: 260px !important; border: none !important; position: absolute; top: 10px; left: 10px; }
+        #qr-reader__scan_region { background: transparent !important; }
+        #qr-reader__dashboard { display: none !important; }
+
+        .manual-verify { width: 100%; max-width: 320px; margin-top: 1.5rem; }
+        .manual-verify input {
+            width: 100%; padding: 1rem; background: var(--secondary); border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg); color: var(--text); font-size: 1rem; text-align: center;
+            font-family: var(--font-mono); letter-spacing: 1px;
+        }
+        .manual-verify input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(220,38,38,0.1); }
+        .manual-verify button { margin-top: 0.75rem; width: 100%; }
+
+        /* NFC */
+        .nfc-tap-area {
+            width: 180px; height: 180px; border: 3px dashed var(--accent); border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: pulse 2s infinite; cursor: pointer; transition: var(--transition-base);
+            background: var(--glass);
+        }
+        .nfc-tap-area:hover { border-color: var(--success); background: rgba(5,150,105,0.05); }
+        .nfc-tap-area i { font-size: 2.5rem; color: var(--accent); margin-bottom: 0.75rem; }
+        .nfc-tap-area p { color: var(--text-muted); font-size: 0.8rem; text-align: center; }
+
+        /* Fingerprint */
+        .fp-verify-area {
+            width: 180px; height: 180px; border: 3px solid var(--accent); border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative; overflow: hidden; cursor: pointer; background: var(--glass);
+            transition: var(--transition-base);
+        }
+        .fp-verify-area:hover { border-color: var(--success); }
+        .fp-verify-area i { font-size: 3rem; color: var(--accent); z-index: 2; transition: var(--transition-base); }
+        .fp-scan-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent 40%, rgba(220,38,38,0.2) 50%, transparent 60%);
+            animation: fpScan 2s linear infinite; display: none;
+        }
+        @keyframes fpScan { 0% { transform: translateY(-100%); } 100% { transform: translateY(100%); } }
+        .fp-verify-area.scanning .fp-scan-overlay { display: block; }
+        .fp-verify-area.scanning i { color: var(--accent); animation: pulse 1s infinite; }
+        .fp-verify-area.success { border-color: var(--success); }
+        .fp-verify-area.success i { color: var(--success); }
+
+        .verify-status { margin-top: 1.5rem; text-align: center; min-height: 60px; width: 100%; max-width: 320px; }
+        .verify-status i { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; }
+        .verify-status.success i { color: var(--success); }
+        .verify-status.error i { color: var(--danger); }
+        .verify-status.pending i { color: var(--warning); animation: pulse 1.5s infinite; }
+        .verify-status h3 { margin-bottom: 0.25rem; font-size: 1.1rem; }
+        .verify-status p { color: var(--text-muted); font-size: 0.85rem; }
+
+        .result-card {
+            background: var(--secondary); border-radius: var(--radius-xl); padding: 1.25rem;
+            border: 1px solid var(--glass-border); margin-top: 1rem; width: 100%; max-width: 340px;
+            display: none; animation: fadeInUp 0.3s ease-out;
+        }
+        .result-card.visible { display: block; }
+        .result-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--glass-border); }
+        .result-avatar { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-light)); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 700; flex-shrink: 0; }
+        .result-name { font-size: 1.1rem; font-weight: 700; }
+        .result-role { color: var(--accent); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .result-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .result-detail { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.8rem; }
+        .result-detail i { color: var(--accent); width: 16px; margin-top: 2px; font-size: 0.75rem; }
+        .result-detail span { color: var(--text-muted); display: block; font-size: 0.7rem; }
+        .result-detail strong { color: var(--text); display: block; font-size: 0.85rem; }
+        .result-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.625rem 1rem; border-radius: 50px; font-weight: 700; font-size: 0.8rem; margin-top: 1rem; width: 100%; justify-content: center; }
+        .result-badge.verified { background: rgba(5,150,105,0.1); color: var(--success); border: 1px solid var(--success); }
+        .result-badge.denied { background: rgba(220,38,38,0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .result-badge.late { background: rgba(217,119,6,0.1); color: var(--warning); border: 1px solid var(--warning); }
+
+        .log-section { padding: 1rem; margin-top: auto; }
+        .log-section h3 { font-size: 0.85rem; margin-bottom: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; }
+        .log-item {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem;
+            background: var(--glass); border-radius: var(--radius-md); margin-bottom: 0.5rem;
+            border-left: 3px solid var(--success); font-size: 0.8rem;
+        }
+        .log-item.denied { border-left-color: var(--danger); }
+        .log-item.late { border-left-color: var(--warning); }
+        .log-item i { font-size: 0.875rem; }
+        .log-item.denied i { color: var(--danger); }
+        .log-item.late i { color: var(--warning); }
+        .log-item span { color: var(--text-muted); margin-left: auto; font-size: 0.7rem; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: var(--secondary);
+            border-top: 1px solid var(--glass-border); display: flex; justify-content: space-around;
+            padding: 0.5rem 0; z-index: 100; backdrop-filter: blur(10px);
+        }
+        .bottom-nav a { color: var(--text-muted); text-decoration: none; font-size: 0.65rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; transition: var(--transition-base); padding: 0.25rem 0.5rem; }
+        .bottom-nav a i { font-size: 1.1rem; }
+        .bottom-nav a:hover, .bottom-nav a.active { color: var(--accent); }
+
+        .attendance-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .attendance-actions .btn { flex: 1; font-size: 0.8rem; padding: 0.5rem; }
+
+        .hidden { display: none !important; }
+
+        @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } }
+
+        @media (max-width: 400px) {
+            .scanner-container { width: 240px; height: 240px; }
+            #qr-reader { width: 220px !important; height: 220px !important; }
+            .result-details { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="offline-indicator" class="offline-indicator">
+        <i class="fas fa-wifi-slash"></i> Offline — Verifying from local database
+    </div>
+
+    <div class="verifier-app">
+        <div class="verifier-header">
+            <h1><i class="fas fa-shield-alt"></i> ID Vault Pro</h1>
+            <p>Verify credentials instantly — QR, NFC, or Biometric</p>
+            <div class="school-name" id="schoolName">Your School Name</div>
+        </div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('qr')">
+                <i class="fas fa-qrcode"></i> QR Scan
+            </button>
+            <button class="mode-btn" onclick="setMode('nfc')">
+                <i class="fas fa-wifi"></i> NFC Tap
+            </button>
+            <button class="mode-btn" onclick="setMode('fingerprint')">
+                <i class="fas fa-fingerprint"></i> Biometric
+            </button>
+        </div>
+
+        <div class="verify-area">
+            <!-- QR Mode -->
+            <div id="qr-mode">
+                <div class="scanner-container">
+                    <div class="scanner-frame">
+                        <div id="qr-reader"></div>
+                        <div class="scanner-laser"></div>
+                    </div>
+                </div>
+                <div class="manual-verify">
+                    <input type="text" id="manualQR" placeholder="Enter ID number manually..." onkeypress="if(event.key==='Enter')verifyManual()">
+                    <button class="btn btn-primary" onclick="verifyManual()">
+                        <i class="fas fa-search"></i> Verify ID
+                    </button>
+                </div>
+            </div>
+
+            <!-- NFC Mode -->
+            <div id="nfc-mode" class="hidden">
+                <div class="nfc-tap-area" onclick="simulateNFCTap()">
+                    <i class="fas fa-wifi"></i>
+                    <p>Tap NFC card<br><small>or click to simulate</small></p>
+                </div>
+            </div>
+
+            <!-- Fingerprint Mode -->
+            <div id="fingerprint-mode" class="hidden">
+                <div class="fp-verify-area" id="fpArea" onclick="simulateFingerprint()">
+                    <i class="fas fa-fingerprint"></i>
+                    <div class="fp-scan-overlay"></div>
+                </div>
+                <p style="color:var(--text-muted);margin-top:1rem;text-align:center;font-size:0.85rem;">Place finger on sensor<br><small>or tap to simulate</small></p>
+            </div>
+
+            <div class="verify-status" id="verifyStatus"></div>
+
+            <div class="result-card" id="resultCard">
+                <div class="result-header">
+                    <div class="result-avatar" id="resultAvatar">JK</div>
+                    <div>
+                        <div class="result-name" id="resultName">John Kamau</div>
+                        <div class="result-role" id="resultRole">Student</div>
+                    </div>
+                </div>
+                <div class="result-details">
+                    <div class="result-detail">
+                        <i class="fas fa-hashtag"></i>
+                        <div><strong>ID Number</strong><span id="resultID">STU-2026-GR4N-101</span></div>
+                    </div>
+                    <div class="result-detail">
+                        <i class="fas fa-graduation-cap"></i>
+                        <div><strong>Grade</strong><span id="resultGrade">Grade 4 North</span></div>
+                    </div>
+                    <div class="result-detail">
+                        <i class="fas fa-phone"></i>
+                        <div><strong>Phone</strong><span id="resultPhone">254712345678</span></div>
+                    </div>
+                    <div class="result-detail">
+                        <i class="fas fa-calendar"></i>
+                        <div><strong>Valid Until</strong><span id="resultValid">2027-12-31</span></div>
+                    </div>
+                </div>
+                <div class="result-badge verified" id="resultBadge">
+                    <i class="fas fa-check-circle"></i> VERIFIED — ACCESS GRANTED
+                </div>
+                <div class="attendance-actions" id="attendanceActions" style="display:none;">
+                    <button class="btn btn-success" onclick="markAttendance('present')"><i class="fas fa-check"></i> Present</button>
+                    <button class="btn btn-warning" onclick="markAttendance('late')"><i class="fas fa-clock"></i> Late</button>
+                    <button class="btn btn-danger" onclick="markAttendance('absent')" style="background:var(--danger);"><i class="fas fa-times"></i> Absent</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <h3><i class="fas fa-history"></i> Recent Verifications</h3>
+            <div id="logContainer"></div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="./index.html"><i class="fas fa-home"></i> Home</a>
+        <a href="./verifier_pro.html" class="active"><i class="fas fa-shield-alt"></i> Verify</a>
+        <a href="./dashboard.html"><i class="fas fa-chart-line"></i> Dashboard</a>
+        <a href="./issuer_pro.html"><i class="fas fa-cog"></i> Settings</a>
+    </nav>
+
+    <script src="./js/id-vault-db.js"></script>
+    <script src="./js/id-vault-core.js"></script>
+    <script>
+        let currentMode = 'qr';
+        let html5QrCode = null;
+        let lastVerifiedID = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await idVaultApp.init();
+            await idVaultApp.seedDemoData();
+
+            document.getElementById('schoolName').textContent = idVaultApp.schoolProfile?.name || 'Your School Name';
+
+            initQRScanner();
+            renderLogs();
+        });
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            ['qr', 'nfc', 'fingerprint'].forEach(m => {
+                document.getElementById(m + '-mode').classList.add('hidden');
+            });
+            document.getElementById(mode + '-mode').classList.remove('hidden');
+
+            document.getElementById('resultCard').classList.remove('visible');
+            document.getElementById('verifyStatus').innerHTML = '';
+            document.getElementById('attendanceActions').style.display = 'none';
+
+            if (mode === 'qr') {
+                if (!html5QrCode) initQRScanner();
+            } else {
+                if (html5QrCode) { html5QrCode.stop(); html5QrCode = null; }
+            }
+        }
+
+        function initQRScanner() {
+            html5QrCode = new Html5Qrcode("qr-reader");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 200, height: 200 } },
+                (decodedText) => { handleVerification(decodedText); },
+                (error) => {}
+            ).catch(err => {
+                console.log("Camera not available, using manual entry only");
+            });
+        }
+
+        function verifyManual() {
+            const id = document.getElementById('manualQR').value.trim();
+            if (id) handleVerification(id);
+        }
+
+        async function simulateNFCTap() {
+            showStatus('pending', 'Reading NFC card...', 'fa-wifi');
+            setTimeout(async () => {
+                const all = await idVaultDB.getAllIDs({ status: 'active' });
+                const randomID = all[Math.floor(Math.random() * all.length)];
+                if (randomID) handleVerification(randomID.id);
+            }, 1500);
+        }
+
+        async function simulateFingerprint() {
+            const area = document.getElementById('fpArea');
+            area.classList.add('scanning');
+            showStatus('pending', 'Scanning fingerprint...', 'fa-fingerprint');
+
+            setTimeout(async () => {
+                area.classList.remove('scanning');
+                const all = await idVaultDB.getAllIDs({ status: 'active' });
+                const randomID = all[Math.floor(Math.random() * all.length)];
+                if (randomID) handleVerification(randomID.id);
+            }, 2000);
+        }
+
+        async function handleVerification(idText) {
+            const idRecord = await idVaultDB.getID(idText);
+
+            if (!idRecord) {
+                // Try partial match
+                const all = await idVaultDB.getAllIDs();
+                const partial = all.find(i => i.id.includes(idText) || i.upi?.includes(idText));
+                if (partial) {
+                    showResult(partial, true);
+                    await logVerification(partial, true, currentMode);
+                    return;
+                }
+                showStatus('error', 'ID Not Found in Database', 'fa-times-circle');
+                await logVerification({ id: idText, name: 'Unknown' }, false, currentMode, 'ID not found');
+                return;
+            }
+
+            if (idRecord.status !== 'active') {
+                showResult(idRecord, false, idRecord.status === 'pending' ? 'Payment pending — ID not activated' : 'ID is inactive');
+                await logVerification(idRecord, false, currentMode, 'ID ' + idRecord.status);
+                return;
+            }
+
+            // Check expiry
+            if (idRecord.validUntil && new Date(idRecord.validUntil) < new Date()) {
+                showResult(idRecord, false, 'ID has expired');
+                await logVerification(idRecord, false, currentMode, 'Expired');
+                return;
+            }
+
+            showResult(idRecord, true);
+            await logVerification(idRecord, true, currentMode);
+            lastVerifiedID = idRecord.id;
+
+            document.getElementById('manualQR').value = '';
+        }
+
+        function showResult(record, success, reason) {
+            const statusEl = document.getElementById('verifyStatus');
+            const card = document.getElementById('resultCard');
+            const actions = document.getElementById('attendanceActions');
+
+            if (success) {
+                statusEl.innerHTML = '<i class="fas fa-check-circle"></i><h3>Access Granted</h3><p>Identity verified successfully</p>';
+                statusEl.className = 'verify-status success';
+
+                document.getElementById('resultAvatar').textContent = record.name.split(' ').map(n => n[0]).join('').substr(0, 2).toUpperCase();
+                document.getElementById('resultName').textContent = record.name;
+                document.getElementById('resultRole').textContent = record.role;
+                document.getElementById('resultID').textContent = record.id;
+                document.getElementById('resultGrade').textContent = (record.grade || 'N/A') + (record.stream ? ' ' + record.stream : '');
+                document.getElementById('resultPhone').textContent = record.phone || 'N/A';
+                document.getElementById('resultValid').textContent = record.validUntil || 'N/A';
+
+                const badge = document.getElementById('resultBadge');
+                badge.className = 'result-badge verified';
+                badge.innerHTML = '<i class="fas fa-check-circle"></i> VERIFIED — ACCESS GRANTED';
+
+                actions.style.display = 'flex';
+
+                // Auto-mark present after 3 seconds if no action
+                setTimeout(() => {
+                    if (card.classList.contains('visible')) {
+                        markAttendance('present');
+                    }
+                }, 3000);
+            } else {
+                statusEl.innerHTML = '<i class="fas fa-times-circle"></i><h3>Access Denied</h3><p>' + (reason || 'Invalid credentials') + '</p>';
+                statusEl.className = 'verify-status error';
+
+                document.getElementById('resultAvatar').textContent = 'XX';
+                document.getElementById('resultName').textContent = record.name || 'Unknown';
+                document.getElementById('resultRole').textContent = 'INVALID';
+                document.getElementById('resultID').textContent = record.id || 'N/A';
+                document.getElementById('resultGrade').textContent = 'N/A';
+                document.getElementById('resultPhone').textContent = 'N/A';
+                document.getElementById('resultValid').textContent = 'N/A';
+
+                const badge = document.getElementById('resultBadge');
+                badge.className = 'result-badge denied';
+                badge.innerHTML = '<i class="fas fa-times-circle"></i> DENIED — ' + (reason || 'INVALID');
+
+                actions.style.display = 'none';
+            }
+
+            card.classList.add('visible');
+
+            setTimeout(() => {
+                card.classList.remove('visible');
+                statusEl.innerHTML = '';
+                actions.style.display = 'none';
+            }, 8000);
+        }
+
+        function showStatus(type, title, icon) {
+            const statusEl = document.getElementById('verifyStatus');
+            statusEl.innerHTML = '<i class="fas ' + icon + '"></i><h3>' + title + '</h3>';
+            statusEl.className = 'verify-status ' + type;
+        }
+
+        async function logVerification(record, success, mode, reason) {
+            await idVaultDB.logVerification(record.id || record, mode, success, {
+                name: record.name || 'Unknown',
+                reason: reason || '',
+                offline: !navigator.onLine
+            });
+            renderLogs();
+        }
+
+        async function renderLogs() {
+            const container = document.getElementById('logContainer');
+            const logs = await idVaultDB.getVerifications({ limit: 5 });
+            container.innerHTML = '';
+
+            logs.forEach(log => {
+                const div = document.createElement('div');
+                div.className = 'log-item' + (log.success ? '' : log.reason?.includes('late') ? ' late' : ' denied');
+                div.innerHTML = `
+                    <i class="fas ${log.success ? 'fa-check-circle' : log.reason?.includes('late') ? 'fa-clock' : 'fa-times-circle'}" style="color:${log.success ? 'var(--success)' : log.reason?.includes('late') ? 'var(--warning)' : 'var(--danger)'};"></i>
+                    <div style="flex:1;min-width:0;">
+                        <strong>${log.name || 'Unknown'}</strong> (${log.idNumber})
+                        <span style="color:var(--text-muted);margin-left:0.5rem;">${log.mode}</span>
+                        ${log.reason ? '<br><small style="color:var(--danger);">' + log.reason + '</small>' : ''}
+                    </div>
+                    <span>${new Date(log.timestamp).toLocaleTimeString('en-KE', {hour:'2-digit', minute:'2-digit'})}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function markAttendance(status) {
+            if (!lastVerifiedID) return;
+
+            await idVaultDB.markAttendance(lastVerifiedID, status);
+
+            const badge = document.getElementById('resultBadge');
+            if (status === 'present') {
+                badge.className = 'result-badge verified';
+                badge.innerHTML = '<i class="fas fa-check-circle"></i> PRESENT — MARKED';
+            } else if (status === 'late') {
+                badge.className = 'result-badge late';
+                badge.innerHTML = '<i class="fas fa-clock"></i> LATE — MARKED';
+            } else {
+                badge.className = 'result-badge denied';
+                badge.innerHTML = '<i class="fas fa-times-circle"></i> ABSENT — MARKED';
+            }
+
+            idVaultApp.showToast('Attendance marked: ' + status, 'success');
+            document.getElementById('attendanceActions').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

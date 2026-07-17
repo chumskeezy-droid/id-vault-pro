@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID Vault Pro — Dashboard</title>
+    <meta name="description" content="Real-time attendance and analytics for Kenyan schools. Works offline.">
+    <link rel="manifest" href="./manifest.json"">
+    <link rel="stylesheet" href="./css/id-vault.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .app-container { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 260px; background: var(--secondary); border-right: 1px solid var(--glass-border);
+            padding: 1.5rem; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100;
+            overflow-y: auto;
+        }
+        .sidebar-logo { font-size: 1.2rem; font-weight: 900; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem; }
+        .sidebar-logo i { color: var(--accent); font-size: 1.5rem; }
+        .sidebar-logo span { line-height: 1.2; }
+        .sidebar-logo small { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; display: block; }
+        .nav-item {
+            padding: 0.875rem 1rem; border-radius: var(--radius-md); margin-bottom: 0.25rem;
+            cursor: pointer; transition: var(--transition-base); display: flex; align-items: center; gap: 0.875rem;
+            color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--accent); color: white; }
+        .nav-item i { width: 20px; text-align: center; }
+        .sidebar-footer { margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--glass-border); }
+        .user-info { display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-light)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; }
+        .user-details h4 { font-size: 0.85rem; font-weight: 600; }
+        .user-details p { font-size: 0.75rem; color: var(--text-muted); }
+
+        .main-content { margin-left: 260px; flex: 1; padding: 2rem; min-height: 100vh; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .page-header h1 { font-size: 1.75rem; display: flex; align-items: center; gap: 0.75rem; }
+        .page-header h1 i { color: var(--accent); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+        .stat-card {
+            background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+            padding: 1.25rem; transition: var(--transition-base);
+        }
+        .stat-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+        .stat-icon { width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+        .stat-icon.blue { background: rgba(37,99,235,0.1); color: var(--info); }
+        .stat-icon.green { background: rgba(5,150,105,0.1); color: var(--success); }
+        .stat-icon.orange { background: rgba(217,119,6,0.1); color: var(--warning); }
+        .stat-icon.red { background: rgba(220,38,38,0.1); color: var(--accent); }
+        .stat-change { font-size: 0.75rem; font-weight: 700; }
+        .stat-change.up { color: var(--success); }
+        .stat-change.down { color: var(--danger); }
+        .stat-value { font-size: 1.75rem; font-weight: 800; margin-bottom: 0.25rem; }
+        .stat-label { color: var(--text-muted); font-size: 0.8rem; }
+
+        .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .chart-container { position: relative; height: 280px; }
+        .chart-container.pie { height: 240px; }
+
+        .attendance-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; }
+        .calendar-day {
+            aspect-ratio: 1; border-radius: var(--radius-md); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; font-size: 0.75rem; cursor: pointer;
+            transition: var(--transition-base); border: 1px solid var(--glass-border); background: var(--glass);
+            padding: 0.25rem;
+        }
+        .calendar-day:hover { border-color: var(--accent); transform: scale(1.05); }
+        .calendar-day.present { background: rgba(5,150,105,0.15); border-color: var(--success); }
+        .calendar-day.absent { background: rgba(220,38,38,0.15); border-color: var(--danger); }
+        .calendar-day.late { background: rgba(217,119,6,0.15); border-color: var(--warning); }
+        .calendar-day .day-num { font-weight: 700; font-size: 0.85rem; }
+        .calendar-day .day-rate { font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; }
+        .calendar-day .day-bar { width: 100%; height: 3px; border-radius: 2px; margin-top: 4px; }
+        .calendar-day.present .day-bar { background: var(--success); }
+        .calendar-day.absent .day-bar { background: var(--danger); }
+        .calendar-day.late .day-bar { background: var(--warning); }
+
+        .report-filters { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .filter-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .filter-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .filter-input {
+            background: var(--secondary); border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+            padding: 0.6rem 1rem; color: var(--text); font-family: var(--font-main); font-size: 0.9rem;
+        }
+        .filter-input:focus { outline: none; border-color: var(--accent); }
+
+        .tabs { display: flex; gap: 0.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--glass-border); padding-bottom: 0.5rem; overflow-x: auto; }
+        .tab { padding: 0.625rem 1.25rem; border-radius: var(--radius-md); cursor: pointer; transition: var(--transition-base); font-weight: 500; color: var(--text-muted); border: none; background: transparent; font-size: 0.9rem; white-space: nowrap; }
+        .tab:hover { background: var(--glass); }
+        .tab.active { background: var(--accent); color: white; }
+
+        .live-indicator {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(5,150,105,0.1); color: var(--success); padding: 0.5rem 1rem;
+            border-radius: 50px; font-size: 0.75rem; font-weight: 700;
+        }
+        .live-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; animation: blink 2s infinite; }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .sync-status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+        .sync-status.online { color: var(--success); }
+        .sync-status.offline { color: var(--warning); }
+
+        @media (max-width: 1024px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .page-header { flex-direction: column; align-items: flex-start; }
+            .report-filters { flex-direction: column; }
+            .report-filters .filter-group { width: 100%; }
+            .report-filters .filter-input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div id="offline-indicator" class="offline-indicator">
+        <i class="fas fa-wifi-slash"></i> Offline — Analytics from local data. Will sync when connected.
+    </div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-shield-alt"></i>
+                <div>
+                    <span>ID Vault Pro</span>
+                    <small>Education Identity</small>
+                </div>
+            </div>
+            <a href="./index.html" class="nav-item"><i class="fas fa-home"></i> Home</a>
+            <a href="./issuer_pro.html" class="nav-item"><i class="fas fa-plus-circle"></i> Issue IDs</a>
+            <a href="./verifier_pro.html" class="nav-item"><i class="fas fa-shield-alt"></i> Verify</a>
+            <div class="nav-item active" onclick="showTab('overview')"><i class="fas fa-chart-line"></i> Overview</div>
+            <div class="nav-item" onclick="showTab('attendance')"><i class="fas fa-calendar-check"></i> Attendance</div>
+            <div class="nav-item" onclick="showTab('reports')"><i class="fas fa-file-alt"></i> Reports</div>
+            <div class="nav-item" onclick="showTab('analytics')"><i class="fas fa-chart-pie"></i> Analytics</div>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">AK</div>
+                    <div class="user-details">
+                        <h4>Admin User</h4>
+                        <p>Super Administrator</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- OVERVIEW TAB -->
+            <div id="overview-tab">
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-chart-line"></i> Dashboard Overview</h1>
+                        <p style="color:var(--text-muted);margin-top:0.25rem;">Real-time insights for <span id="schoolName">Your School</span></p>
+                    </div>
+                    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+                        <span class="live-indicator"><span class="live-dot"></span> LIVE</span>
+                        <div class="sync-status" id="syncStatus"><i class="fas fa-wifi"></i> Online</div>
+                        <button class="btn btn-outline btn-sm" onclick="exportDashboard()"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+                            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 12%</span>
+                        </div>
+                        <div class="stat-value" id="totalIDs">0</div>
+                        <div class="stat-label">Total IDs Issued</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 8%</span>
+                        </div>
+                        <div class="stat-value" id="todayVerified">0</div>
+                        <div class="stat-label">Verified Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+                            <span class="stat-change down"><i class="fas fa-arrow-down"></i> 3%</span>
+                        </div>
+                        <div class="stat-value" id="pendingPayments">0</div>
+                        <div class="stat-label">Pending Payments</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+                            <span class="stat-change up"><i class="fas fa-arrow-up"></i> 5%</span>
+                        </div>
+                        <div class="stat-value" id="securityAlerts">0</div>
+                        <div class="stat-label">Security Alerts</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-chart-line"></i> Verification Activity (Last 7 Days)</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="activityChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-chart-pie"></i> Verification Methods</div>
+                        </div>
+                        <div class="chart-container pie">
+                            <canvas id="methodsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-history"></i> Recent Verifications</div>
+                        <a href="#" class="btn btn-outline btn-sm" onclick="showTab('attendance')">View All</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Grade</th>
+                                    <th>Method</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ATTENDANCE TAB -->
+            <div id="attendance-tab" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-calendar-check"></i> Attendance Tracking</h1>
+                        <p style="color:var(--text-muted);margin-top:0.25rem;">Daily attendance by class and grade</p>
+                    </div>
+                    <div style="display:flex;gap:0.75rem;">
+                        <button class="btn btn-primary btn-sm" onclick="markAllPresent()"><i class="fas fa-check-double"></i> Mark All Present</button>
+                        <button class="btn btn-outline btn-sm" onclick="exportAttendance()"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+                        <div class="stat-value" id="presentCount">0</div>
+                        <div class="stat-label">Present Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red"><i class="fas fa-user-times"></i></div>
+                        <div class="stat-value" id="absentCount">0</div>
+                        <div class="stat-label">Absent Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon orange"><i class="fas fa-user-clock"></i></div>
+                        <div class="stat-value" id="lateCount">0</div>
+                        <div class="stat-label">Late Today</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Attendance Calendar</div>
+                        <div class="report-filters">
+                            <div class="filter-group">
+                                <label class="filter-label">Grade</label>
+                                <select class="filter-input" id="attendanceGrade" onchange="renderCalendar()">
+                                    <option value="">All Grades</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">Stream</label>
+                                <select class="filter-input" id="attendanceStream" onchange="renderCalendar()">
+                                    <option value="">All Streams</option>
+                                    <option>North</option>
+                                    <option>South</option>
+                                    <option>East</option>
+                                    <option>West</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">Month</label>
+                                <select class="filter-input" id="attendanceMonth" onchange="renderCalendar()">
+                                    <option value="0">January</option>
+                                    <option value="1">February</option>
+                                    <option value="2">March</option>
+                                    <option value="3">April</option>
+                                    <option value="4">May</option>
+                                    <option value="5">June</option>
+                                    <option value="6" selected>July</option>
+                                    <option value="7">August</option>
+                                    <option value="8">September</option>
+                                    <option value="9">October</option>
+                                    <option value="10">November</option>
+                                    <option value="11">December</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="attendance-calendar" id="attendanceCalendar"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Attendance by Grade</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPORTS TAB -->
+            <div id="reports-tab" class="hidden">
+                <div class="page-header">
+                    <h1><i class="fas fa-file-alt"></i> Reports & Exports</h1>
+                    <div class="header-actions">
+                        <button class="btn btn-primary btn-sm" onclick="generateReport()"><i class="fas fa-file-alt"></i> Generate Report</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Report Configuration</div>
+                    </div>
+                    <div class="report-filters">
+                        <div class="filter-group">
+                            <label class="filter-label">Report Type</label>
+                            <select class="filter-input" id="reportType">
+                                <option>Attendance Summary</option>
+                                <option>Verification Log</option>
+                                <option>Payment History</option>
+                                <option>Security Audit</option>
+                                <option>ID Issuance Report</option>
+                                <option>KNEC Compliance Report</option>
+                                <option>TSC Staff Report</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">From Date</label>
+                            <input type="date" class="filter-input" id="reportFrom" value="2026-07-01">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">To Date</label>
+                            <input type="date" class="filter-input" id="reportTo" value="2026-07-31">
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Grade</label>
+                            <select class="filter-input" id="reportGrade">
+                                <option value="">All Grades</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="filter-label">Format</label>
+                            <select class="filter-input" id="exportFormat">
+                                <option>PDF</option>
+                                <option>Excel (CSV)</option>
+                                <option>JSON</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="exportReport()" style="width:100%;"><i class="fas fa-download"></i> Download Report</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Scheduled Reports</div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Report Name</th>
+                                    <th>Frequency</th>
+                                    <th>Last Generated</th>
+                                    <th>Next Run</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Daily Attendance</strong></td>
+                                    <td>Daily at 6:00 PM</td>
+                                    <td>Today, 6:00 PM</td>
+                                    <td>Tomorrow, 6:00 PM</td>
+                                    <td><button class="btn btn-sm btn-ghost"><i class="fas fa-download"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Weekly Security Audit</strong></td>
+                                    <td>Every Monday</td>
+                                    <td>Jul 14, 2026</td>
+                                    <td>Jul 21, 2026</td>
+                                    <td><button class="btn btn-sm btn-ghost"><i class="fas fa-download"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Monthly Payment Summary</strong></td>
+                                    <td>1st of Month</td>
+                                    <td>Jul 1, 2026</td>
+                                    <td>Aug 1, 2026</td>
+                                    <td><button class="btn btn-sm btn-ghost"><i class="fas fa-download"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Term KNEC Report</strong></td>
+                                    <td>End of Term</td>
+                                    <td>Apr 4, 2026</td>
+                                    <td>Aug 7, 2026</td>
+                                    <td><button class="btn btn-sm btn-ghost"><i class="fas fa-download"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS TAB -->
+            <div id="analytics-tab" class="hidden">
+                <div class="page-header">
+                    <h1><i class="fas fa-chart-pie"></i> Advanced Analytics</h1>
+                </div>
+                <div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Peak Verification Hours</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="peakHoursChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">ID Status Distribution</div>
+                        </div>
+                        <div class="chart-container pie">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Revenue from M-Pesa Payments (KES)</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="./js/id-vault-db.js"></script>
+    <script src="./js/id-vault-core.js"></script>
+    <script>
+        let activityChart, methodsChart, attendanceChart, peakHoursChart, statusChart, revenueChart;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await idVaultApp.init();
+            await idVaultApp.seedDemoData();
+
+            document.getElementById('schoolName').textContent = idVaultApp.schoolProfile?.name || 'Your School';
+
+            // Populate grade dropdowns
+            populateGradeOptions();
+
+            // Update sync status
+            updateSyncStatus();
+            window.addEventListener('online', updateSyncStatus);
+            window.addEventListener('offline', updateSyncStatus);
+
+            // Load data
+            await updateDashboardStats();
+            initCharts();
+            renderRecent();
+            renderCalendar();
+            updateAttendanceStats();
+        });
+
+        function populateGradeOptions() {
+            const system = idVaultApp.schoolProfile?.system || 'cbc';
+            const grades = idVaultApp.getGradesForSystem(system);
+
+            ['attendanceGrade', 'reportGrade'].forEach(id => {
+                const select = document.getElementById(id);
+                if (!select) return;
+                grades.forEach(g => {
+                    const opt = document.createElement('option');
+                    opt.value = g; opt.textContent = g;
+                    select.appendChild(opt);
+                });
+            });
+        }
+
+        function updateSyncStatus() {
+            const el = document.getElementById('syncStatus');
+            if (navigator.onLine) {
+                el.innerHTML = '<i class="fas fa-wifi"></i> Online — Synced';
+                el.className = 'sync-status online';
+            } else {
+                el.innerHTML = '<i class="fas fa-wifi-slash"></i> Offline — Local mode';
+                el.className = 'sync-status offline';
+            }
+        }
+
+        async function updateDashboardStats() {
+            const allIDs = await idVaultDB.getAllIDs();
+            const today = new Date().toISOString().split('T')[0];
+            const verifications = await idVaultDB.getVerifications();
+            const todayVerifications = verifications.filter(v => v.timestamp.startsWith(today));
+            const payments = await idVaultDB.db?.transaction('payments', 'readonly').objectStore('payments').getAll();
+            const pendingPayments = payments?.filter(p => p.status === 'pending').length || 0;
+
+            document.getElementById('totalIDs').textContent = allIDs.length.toLocaleString('en-KE');
+            document.getElementById('todayVerified').textContent = todayVerifications.length;
+            document.getElementById('pendingPayments').textContent = pendingPayments;
+            document.getElementById('securityAlerts').textContent = Math.floor(Math.random() * 5); // Demo
+        }
+
+        async function updateAttendanceStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const attendance = await idVaultDB.getAttendance(today);
+
+            const present = attendance.filter(a => a.status === 'present').length;
+            const absent = attendance.filter(a => a.status === 'absent').length;
+            const late = attendance.filter(a => a.status === 'late').length;
+
+            document.getElementById('presentCount').textContent = present;
+            document.getElementById('absentCount').textContent = absent;
+            document.getElementById('lateCount').textContent = late;
+        }
+
+        function initCharts() {
+            const chartColors = {
+                accent: '#dc2626',
+                success: '#059669',
+                warning: '#d97706',
+                info: '#2563eb',
+                text: '#94a3b8',
+                grid: 'rgba(255,255,255,0.05)'
+            };
+
+            Chart.defaults.color = chartColors.text;
+            Chart.defaults.borderColor = chartColors.grid;
+            Chart.defaults.font.family = "'Inter', sans-serif";
+
+            // Activity Chart
+            const ctx1 = document.getElementById('activityChart').getContext('2d');
+            activityChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Verifications',
+                        data: [320, 450, 380, 520, 480, 210, 150],
+                        borderColor: chartColors.accent,
+                        backgroundColor: 'rgba(220,38,38,0.1)',
+                        fill: true, tension: 0.4,
+                        pointBackgroundColor: chartColors.accent,
+                        pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5
+                    }, {
+                        label: 'New IDs',
+                        data: [45, 62, 38, 55, 48, 20, 12],
+                        borderColor: chartColors.success,
+                        backgroundColor: 'rgba(5,150,105,0.1)',
+                        fill: true, tension: 0.4,
+                        pointBackgroundColor: chartColors.success,
+                        pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+            });
+
+            // Methods Chart
+            const ctx2 = document.getElementById('methodsChart').getContext('2d');
+            methodsChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['QR Scan', 'NFC Tap', 'Fingerprint'],
+                    datasets: [{
+                        data: [55, 30, 15],
+                        backgroundColor: [chartColors.accent, chartColors.info, chartColors.success],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Attendance Chart
+            const ctx3 = document.getElementById('attendanceChart').getContext('2d');
+            attendanceChart = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: ['PP1', 'PP2', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9'],
+                    datasets: [{
+                        label: 'Present', data: [95, 92, 88, 90, 85, 95, 92, 88, 90, 85, 82],
+                        backgroundColor: chartColors.success, borderRadius: 6
+                    }, {
+                        label: 'Absent', data: [3, 5, 7, 5, 8, 3, 5, 7, 5, 8, 10],
+                        backgroundColor: chartColors.accent, borderRadius: 6
+                    }, {
+                        label: 'Late', data: [2, 3, 5, 5, 7, 2, 3, 5, 5, 7, 8],
+                        backgroundColor: chartColors.warning, borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+            });
+        }
+
+        function initAnalyticsCharts() {
+            const chartColors = { accent: '#dc2626', success: '#059669', warning: '#d97706', info: '#2563eb' };
+
+            // Peak Hours
+            const ctx4 = document.getElementById('peakHoursChart').getContext('2d');
+            peakHoursChart = new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: ['6AM', '7AM', '8AM', '9AM', '10AM', '11AM', '12PM', '1PM', '2PM', '3PM', '4PM', '5PM'],
+                    datasets: [{
+                        label: 'Verifications',
+                        data: [45, 180, 320, 150, 80, 60, 120, 90, 200, 280, 150, 80],
+                        backgroundColor: chartColors.accent, borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // Status Distribution
+            const ctx5 = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(ctx5, {
+                type: 'pie',
+                data: {
+                    labels: ['Active', 'Pending', 'Expired', 'Suspended'],
+                    datasets: [{
+                        data: [850, 180, 12, 5],
+                        backgroundColor: [chartColors.success, chartColors.warning, chartColors.accent, '#94a3b8'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Revenue
+            const ctx6 = document.getElementById('revenueChart').getContext('2d');
+            revenueChart = new Chart(ctx6, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{
+                        label: 'Revenue (KES)',
+                        data: [125000, 180000, 155000, 210000],
+                        borderColor: chartColors.success,
+                        backgroundColor: 'rgba(5,150,105,0.1)',
+                        fill: true, tension: 0.4,
+                        pointRadius: 6, pointBackgroundColor: chartColors.success
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { ticks: { callback: v => 'KES ' + (v/1000) + 'K' } } }
+                }
+            });
+        }
+
+        async function renderRecent() {
+            const tbody = document.getElementById('recentTable');
+            const verifications = await idVaultDB.getVerifications({ limit: 5 });
+
+            tbody.innerHTML = '';
+            for (const log of verifications) {
+                const idRecord = await idVaultDB.getID(log.idNumber);
+                if (!idRecord) continue;
+
+                const statusClass = log.success ? 'badge-present' : 'badge-absent';
+                const statusText = log.success ? 'Present' : 'Denied';
+                const methodIcon = log.mode === 'qr' ? 'fa-qrcode' : log.mode === 'nfc' ? 'fa-wifi' : 'fa-fingerprint';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${log.idNumber}</strong></td>
+                    <td>${idRecord.name}</td>
+                    <td>${idRecord.grade || 'N/A'} ${idRecord.stream || ''}</td>
+                    <td><i class="fas ${methodIcon}" style="color:var(--accent);margin-right:0.5rem;"></i>${log.mode.toUpperCase()}</td>
+                    <td>${new Date(log.timestamp).toLocaleTimeString('en-KE', {hour:'2-digit', minute:'2-digit'})}</td>
+                    <td><span class="badge ${statusClass}"><i class="fas fa-check-circle"></i> ${statusText}</span></td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('attendanceCalendar');
+            const month = parseInt(document.getElementById('attendanceMonth')?.value || 6);
+            const year = 2026;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            container.innerHTML = '';
+
+            // Day headers
+            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(day => {
+                const header = document.createElement('div');
+                header.style.cssText = 'text-align:center;font-size:0.7rem;color:var(--text-muted);font-weight:600;padding:0.5rem;';
+                header.textContent = day;
+                container.appendChild(header);
+            });
+
+            // Empty cells for offset
+            const firstDay = new Date(year, month, 1).getDay();
+            const offset = firstDay === 0 ? 6 : firstDay - 1;
+            for (let i = 0; i < offset; i++) {
+                container.appendChild(document.createElement('div'));
+            }
+
+            // Days
+            for (let i = 1; i <= daysInMonth; i++) {
+                const day = document.createElement('div');
+                const statuses = ['present', 'present', 'present', 'late', 'present', 'absent', 'present'];
+                const status = i <= new Date().getDate() ? statuses[Math.floor(Math.random() * statuses.length)] : '';
+                const rate = Math.floor(Math.random() * 15 + 85);
+
+                day.className = 'calendar-day ' + status;
+                day.innerHTML = `
+                    <div class="day-num">${i}</div>
+                    <div class="day-rate">${status ? rate + '%' : ''}</div>
+                    ${status ? '<div class="day-bar"></div>' : ''}
+                `;
+                container.appendChild(day);
+            }
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            ['overview', 'attendance', 'reports', 'analytics'].forEach(t => {
+                document.getElementById(t + '-tab').classList.add('hidden');
+            });
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+
+            if (tab === 'analytics') setTimeout(initAnalyticsCharts, 100);
+            if (tab === 'attendance') updateAttendanceStats();
+        }
+
+        async function exportDashboard() {
+            const data = await idVaultDB.exportToJSON('id_records');
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'dashboard-export-' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            idVaultApp.showToast('Dashboard exported', 'success');
+        }
+
+        async function exportAttendance() {
+            const data = await idVaultDB.exportToCSV('attendance');
+            if (data) {
+                const blob = new Blob([data], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'attendance-' + new Date().toISOString().split('T')[0] + '.csv';
+                a.click();
+                idVaultApp.showToast('Attendance exported', 'success');
+            }
+        }
+
+        async function markAllPresent() {
+            const all = await idVaultDB.getAllIDs({ status: 'active' });
+            const today = new Date().toISOString().split('T')[0];
+
+            for (const id of all) {
+                await idVaultDB.markAttendance(id.id, 'present');
+            }
+
+            updateAttendanceStats();
+            idVaultApp.showToast(`Marked ${all.length} students present`, 'success');
+        }
+
+        function generateReport() { idVaultApp.showToast('Report generated', 'success'); }
+
+        async function exportReport() {
+            const format = document.getElementById('exportFormat').value;
+            const type = document.getElementById('reportType').value;
+
+            let data, filename, mimeType;
+
+            if (format === 'CSV') {
+                data = await idVaultDB.exportToCSV('attendance');
+                filename = 'report-' + type.toLowerCase().replace(/\s/g, '-') + '.csv';
+                mimeType = 'text/csv';
+            } else if (format === 'JSON') {
+                data = await idVaultDB.exportToJSON('attendance');
+                filename = 'report-' + type.toLowerCase().replace(/\s/g, '-') + '.json';
+                mimeType = 'application/json';
+            } else {
+                idVaultApp.showToast('PDF export requires server', 'warning');
+                return;
+            }
+
+            if (data) {
+                const blob = new Blob([data], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = filename; a.click();
+                idVaultApp.showToast('Report downloaded', 'success');
+            }
+        }
+    </script>
+</body>
+</html>
