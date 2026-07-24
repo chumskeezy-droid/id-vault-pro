@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kuficha — Smart School Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   KUFICHA 2.0 — VIBRANT INTERFACE SYSTEM
+   ═══════════════════════════════════════════ */
+
+:root {
+    /* Core Palette */
+    --bg-deep: #0a0a1a;
+    --bg-surface: #12122a;
+    --bg-elevated: #1a1a3e;
+    --bg-card: rgba(26,26,62,0.85);
+    --bg-glass: rgba(255,255,255,0.05);
+
+    /* Vibrant Accents */
+    --electric: #00f5d4;
+    --electric-dim: rgba(0,245,212,0.15);
+    --magenta: #f72585;
+    --magenta-dim: rgba(247,37,133,0.15);
+    --amber: #ff9e00;
+    --amber-dim: rgba(255,158,0,0.15);
+    --violet: #9d4edd;
+    --violet-dim: rgba(157,78,221,0.15);
+    --cyan: #4cc9f0;
+    --cyan-dim: rgba(76,201,240,0.15);
+    --lime: #ccff00;
+    --lime-dim: rgba(204,255,0,0.15);
+
+    /* Semantic */
+    --success: #00e676;
+    --warning: #ffab00;
+    --danger: #ff1744;
+    --info: #00b0ff;
+
+    /* Text */
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255,255,255,0.65);
+    --text-muted: rgba(255,255,255,0.4);
+
+    /* Spacing & Shape */
+    --radius-sm: 12px;
+    --radius: 20px;
+    --radius-lg: 28px;
+    --radius-xl: 32px;
+    --radius-full: 999px;
+
+    /* Shadows */
+    --glow-electric: 0 0 30px rgba(0,245,212,0.3), 0 0 60px rgba(0,245,212,0.1);
+    --glow-magenta: 0 0 30px rgba(247,37,133,0.3), 0 0 60px rgba(247,37,133,0.1);
+    --glow-amber: 0 0 30px rgba(255,158,0,0.3), 0 0 60px rgba(255,158,0,0.1);
+    --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+    --shadow-float: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html { scroll-behavior:smooth; }
+
+body {
+    font-family:'Outfit',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg-deep);
+    color:var(--text-primary);
+    line-height:1.5;
+    overflow-x:hidden;
+    min-height:100vh;
+    padding-bottom:90px;
+}
+
+/* ─── Animated Background ─── */
+.bg-mesh {
+    position:fixed; inset:0; z-index:-1;
+    background:
+        radial-gradient(ellipse 80% 50% at 20% 40%, rgba(0,245,212,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 40% at 80% 20%, rgba(247,37,133,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 50% at 50% 80%, rgba(157,78,221,0.06) 0%, transparent 50%),
+        var(--bg-deep);
+}
+
+.bg-mesh::before {
+    content:''; position:fixed; inset:0;
+    background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity:0.5;
+}
+
+/* ─── Animations ─── */
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes pulse-glow { 0%,100%{box-shadow:0 0 20px rgba(0,245,212,0.2)} 50%{box-shadow:0 0 40px rgba(0,245,212,0.5),0 0 80px rgba(0,245,212,0.2)} }
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+@keyframes scale-in { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+@keyframes slide-up { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slide-right { from{opacity:0;transform:translateX(-20px)} to{opacity:1;transform:translateX(0)} }
+@keyframes ring { 0%{transform:scale(1);opacity:1} 100%{transform:scale(2);opacity:0} }
+@keyframes scan-line { 0%{top:0} 50%{top:100%} 100%{top:0} }
+@keyframes rotate-slow { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes bounce-soft { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* ─── Splash Screen ─── */
+#splash {
+    position:fixed; inset:0; z-index:9999;
+    background:var(--bg-deep);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition:opacity 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+#splash .splash-ring {
+    position:relative; width:140px; height:140px;
+    display:flex; align-items:center; justify-content:center;
+}
+#splash .splash-ring::before,
+#splash .splash-ring::after {
+    content:''; position:absolute; inset:-8px;
+    border-radius:50%; border:2px solid transparent;
+    border-top-color:var(--electric);
+    border-right-color:var(--magenta);
+    animation:rotate-slow 3s linear infinite;
+}
+#splash .splash-ring::after {
+    inset:-20px; border-top-color:var(--amber);
+    border-right-color:var(--violet);
+    animation:rotate-slow 5s linear infinite reverse;
+}
+#splash .splash-icon {
+    width:80px; height:80px;
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    border-radius:var(--radius-lg);
+    display:flex; align-items:center; justify-content:center;
+    font-size:40px; color:var(--bg-deep);
+    box-shadow:var(--glow-electric);
+    animation:float 3s ease-in-out infinite;
+}
+#splash h1 {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:42px; font-weight:800; letter-spacing:4px;
+    margin-top:28px;
+    background:linear-gradient(135deg,var(--electric),var(--magenta),var(--amber));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+}
+#splash p {
+    color:var(--text-muted); margin-top:8px;
+    font-size:14px; letter-spacing:2px; text-transform:uppercase;
+}
+#splash .splash-dots {
+    display:flex; gap:8px; margin-top:24px;
+}
+#splash .splash-dots span {
+    width:8px; height:8px; border-radius:50%;
+    background:var(--text-muted);
+    animation:bounce-soft 1.4s ease-in-out infinite;
+}
+#splash .splash-dots span:nth-child(2) { animation-delay:0.2s; background:var(--electric); }
+#splash .splash-dots span:nth-child(3) { animation-delay:0.4s; background:var(--magenta); }
+
+/* ─── Auth Screen ─── */
+#auth-screen {
+    display:none; min-height:100vh;
+    align-items:center; justify-content:center;
+    padding:20px; position:relative;
+}
+#auth-screen::before {
+    content:''; position:absolute; top:-10%; right:-20%;
+    width:400px; height:400px; border-radius:50%;
+    background:radial-gradient(circle,rgba(0,245,212,0.1) 0%,transparent 70%);
+    filter:blur(60px);
+}
+#auth-screen::after {
+    content:''; position:absolute; bottom:-10%; left:-20%;
+    width:300px; height:300px; border-radius:50%;
+    background:radial-gradient(circle,rgba(247,37,133,0.08) 0%,transparent 70%);
+    filter:blur(60px);
+}
+.auth-card {
+    width:100%; max-width:420px;
+    background:var(--bg-card);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:var(--radius-xl);
+    padding:36px 28px;
+    box-shadow:var(--shadow-float);
+    position:relative; z-index:1;
+    animation:slide-up 0.5s ease;
+}
+.auth-card .auth-glow {
+    position:absolute; top:-50px; left:50%; transform:translateX(-50%);
+    width:100px; height:100px; border-radius:50%;
+    background:var(--electric);
+    filter:blur(40px); opacity:0.3;
+}
+.auth-card .auth-icon {
+    width:72px; height:72px; margin:0 auto 20px;
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    border-radius:var(--radius-lg);
+    display:flex; align-items:center; justify-content:center;
+    font-size:32px; color:var(--bg-deep);
+    box-shadow:var(--glow-electric);
+    position:relative; z-index:1;
+}
+.auth-card h2 {
+    text-align:center; font-size:26px; font-weight:700;
+    margin-bottom:4px;
+}
+.auth-card .subtitle {
+    text-align:center; color:var(--text-muted);
+    margin-bottom:28px; font-size:14px;
+}
+
+/* Role Selector */
+.role-selector {
+    display:flex; gap:10px; margin-bottom:24px;
+}
+.role-btn {
+    flex:1; padding:16px 8px;
+    background:var(--bg-glass);
+    border:1.5px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius);
+    text-align:center; cursor:pointer;
+    transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+    position:relative; overflow:hidden;
+}
+.role-btn::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    opacity:0; transition:opacity 0.3s;
+    border-radius:inherit;
+}
+.role-btn:hover { transform:translateY(-2px); border-color:rgba(255,255,255,0.12); }
+.role-btn.active {
+    border-color:var(--electric);
+    background:var(--electric-dim);
+    box-shadow:0 0 20px rgba(0,245,212,0.1);
+}
+.role-btn.active::before { opacity:0.1; }
+.role-btn .r-icon {
+    font-size:28px; margin-bottom:6px;
+    position:relative; z-index:1;
+    display:block;
+}
+.role-btn .r-label {
+    font-size:12px; font-weight:600;
+    position:relative; z-index:1;
+    color:var(--text-secondary);
+}
+.role-btn.active .r-label { color:var(--electric); font-weight:700; }
+
+/* Inputs */
+.input-group { margin-bottom:18px; position:relative; }
+.input-group label {
+    display:block; font-size:12px; font-weight:600;
+    margin-bottom:8px; color:var(--text-secondary);
+    text-transform:uppercase; letter-spacing:0.5px;
+}
+.input-group input, .input-group select {
+    width:100%; padding:16px 18px;
+    background:var(--bg-glass);
+    border:1.5px solid rgba(255,255,255,0.08);
+    border-radius:var(--radius);
+    font-size:16px; color:var(--text-primary);
+    font-family:inherit;
+    transition:all 0.3s;
+}
+.input-group input:focus, .input-group select:focus {
+    outline:none;
+    border-color:var(--electric);
+    box-shadow:0 0 0 4px var(--electric-dim);
+    background:rgba(0,245,212,0.03);
+}
+.input-group input::placeholder { color:var(--text-muted); }
+
+/* Buttons */
+.btn {
+    width:100%; padding:18px;
+    border:none; border-radius:var(--radius);
+    font-size:16px; font-weight:700;
+    font-family:inherit; cursor:pointer;
+    transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    position:relative; overflow:hidden;
+}
+.btn::after {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg,transparent,rgba(255,255,255,0.1),transparent);
+    transform:translateX(-100%);
+    transition:transform 0.5s;
+}
+.btn:hover::after { transform:translateX(100%); }
+.btn:hover { transform:translateY(-2px); }
+.btn:active { transform:translateY(0) scale(0.98); }
+
+.btn-primary {
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    color:var(--bg-deep);
+    box-shadow:0 4px 20px rgba(0,245,212,0.3);
+}
+.btn-primary:hover { box-shadow:0 8px 30px rgba(0,245,212,0.4); }
+
+.btn-magenta {
+    background:linear-gradient(135deg,var(--magenta),#b5179e);
+    color:white;
+    box-shadow:0 4px 20px rgba(247,37,133,0.3);
+}
+
+.btn-amber {
+    background:linear-gradient(135deg,var(--amber),#ff6d00);
+    color:var(--bg-deep);
+    box-shadow:0 4px 20px rgba(255,158,0,0.3);
+}
+
+.btn-glass {
+    background:var(--bg-glass);
+    border:1.5px solid rgba(255,255,255,0.1);
+    color:var(--text-primary);
+}
+.btn-glass:hover { border-color:rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); }
+
+/* ─── App Header ─── */
+.header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(10,10,26,0.85);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(255,255,255,0.05);
+    padding:16px 20px 12px;
+}
+.header-top {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:12px;
+}
+.header h1 {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px; font-weight:700;
+    display:flex; align-items:center; gap:10px;
+}
+.header h1 .logo-mark {
+    width:36px; height:36px;
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; color:var(--bg-deep);
+}
+.header-actions { display:flex; gap:10px; align-items:center; }
+.header-btn {
+    width:42px; height:42px;
+    background:var(--bg-glass);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:var(--radius-full);
+    color:var(--text-primary);
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; cursor:pointer;
+    transition:all 0.3s; position:relative;
+}
+.header-btn:hover {
+    background:rgba(255,255,255,0.1);
+    border-color:rgba(255,255,255,0.15);
+    transform:scale(1.05);
+}
+.header-btn .badge {
+    position:absolute; top:-2px; right:-2px;
+    background:var(--danger);
+    color:white; font-size:10px;
+    min-width:18px; height:18px;
+    border-radius:var(--radius-full);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; padding:0 5px;
+    box-shadow:0 2px 8px rgba(255,23,68,0.4);
+}
+.header-btn .badge.ping::before {
+    content:''; position:absolute; inset:-2px;
+    border-radius:50%; border:2px solid var(--danger);
+    animation:ring 1.5s ease-out infinite;
+}
+
+.user-strip {
+    display:flex; align-items:center; gap:12px;
+    padding-top:12px;
+    border-top:1px solid rgba(255,255,255,0.06);
+}
+.user-avatar {
+    width:44px; height:44px; border-radius:var(--radius-full);
+    background:linear-gradient(135deg,var(--violet),var(--magenta));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:16px;
+    box-shadow:0 4px 15px rgba(157,78,221,0.3);
+    border:2px solid rgba(255,255,255,0.1);
+}
+.user-info h3 { font-size:15px; font-weight:600; }
+.user-info p { font-size:12px; color:var(--text-muted); }
+
+/* ─── Bottom Navigation ─── */
+.bottom-nav {
+    position:fixed; bottom:0; left:0; right:0;
+    background:rgba(10,10,26,0.9);
+    backdrop-filter:blur(20px);
+    border-top:1px solid rgba(255,255,255,0.06);
+    display:flex; justify-content:space-around;
+    padding:8px 0 24px; z-index:100;
+    box-shadow:0 -10px 40px rgba(0,0,0,0.3);
+}
+.nav-item {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; gap:4px; padding:8px;
+    cursor:pointer; border:none; background:none;
+    color:var(--text-muted); font-size:11px;
+    font-family:inherit; font-weight:500;
+    transition:all 0.3s; position:relative;
+}
+.nav-item .n-icon {
+    font-size:22px; transition:all 0.3s;
+    display:flex; align-items:center; justify-content:center;
+    width:44px; height:44px; border-radius:var(--radius-full);
+}
+.nav-item.active { color:var(--electric); }
+.nav-item.active .n-icon {
+    background:var(--electric-dim);
+    box-shadow:0 0 20px rgba(0,245,212,0.15);
+}
+.nav-item .badge {
+    position:absolute; top:4px; right:15%;
+    background:var(--danger); color:white;
+    font-size:9px; min-width:16px; height:16px;
+    border-radius:var(--radius-full);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; padding:0 4px;
+}
+
+/* ─── Content & Cards ─── */
+.content { padding:16px; max-width:600px; margin:0 auto; }
+.section { display:none; animation:slide-up 0.4s ease; }
+.section.active { display:block; }
+
+.card {
+    background:var(--bg-card);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius-lg);
+    padding:20px; margin-bottom:16px;
+    box-shadow:var(--shadow-card);
+    position:relative; overflow:hidden;
+    transition:all 0.3s;
+}
+.card:hover { border-color:rgba(255,255,255,0.1); }
+.card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.1),transparent);
+}
+
+.card-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px;
+}
+.card-title {
+    font-size:16px; font-weight:700;
+    display:flex; align-items:center; gap:10px;
+}
+.card-subtitle {
+    font-size:13px; color:var(--text-muted); margin-top:4px;
+}
+
+/* ─── Status Row ─── */
+.status-row {
+    display:flex; gap:10px; margin-bottom:16px;
+}
+.status-pill {
+    flex:1; padding:16px 12px;
+    background:var(--bg-glass);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius);
+    text-align:center;
+    transition:all 0.3s;
+    position:relative; overflow:hidden;
+}
+.status-pill::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:3px 3px 0 0;
+}
+.status-pill.present::before { background:var(--success); box-shadow:0 0 10px var(--success); }
+.status-pill.absent::before { background:var(--danger); box-shadow:0 0 10px var(--danger); }
+.status-pill.late::before { background:var(--warning); box-shadow:0 0 10px var(--warning); }
+.status-pill:hover { transform:translateY(-2px); }
+.status-pill .num {
+    font-size:32px; font-weight:800; line-height:1;
+    font-family:'Space Grotesk',sans-serif;
+}
+.status-pill.present .num { color:var(--success); text-shadow:0 0 20px rgba(0,230,118,0.3); }
+.status-pill.absent .num { color:var(--danger); text-shadow:0 0 20px rgba(255,23,68,0.3); }
+.status-pill.late .num { color:var(--warning); text-shadow:0 0 20px rgba(255,171,0,0.3); }
+.status-pill .lbl { font-size:11px; color:var(--text-muted); margin-top:6px; text-transform:uppercase; letter-spacing:0.5px; }
+
+/* ─── Quick Actions Grid ─── */
+.quick-grid {
+    display:grid; grid-template-columns:repeat(2,1fr);
+    gap:12px; margin-bottom:16px;
+}
+.quick-tile {
+    background:var(--bg-glass);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius);
+    padding:20px 16px;
+    text-align:center; cursor:pointer;
+    transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+    position:relative; overflow:hidden;
+}
+.quick-tile::before {
+    content:''; position:absolute; inset:0;
+    opacity:0; transition:opacity 0.3s;
+}
+.quick-tile:hover {
+    transform:translateY(-4px) scale(1.02);
+    border-color:rgba(255,255,255,0.12);
+    box-shadow:var(--shadow-card);
+}
+.quick-tile .qt-icon {
+    width:48px; height:48px; margin:0 auto 10px;
+    border-radius:var(--radius);
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px;
+    transition:all 0.3s;
+}
+.quick-tile:hover .qt-icon { transform:scale(1.1); }
+.quick-tile:nth-child(1) .qt-icon { background:var(--electric-dim); }
+.quick-tile:nth-child(2) .qt-icon { background:var(--magenta-dim); }
+.quick-tile:nth-child(3) .qt-icon { background:var(--amber-dim); }
+.quick-tile:nth-child(4) .qt-icon { background:var(--violet-dim); }
+.quick-tile .qt-label { font-size:14px; font-weight:600; }
+.quick-tile .qt-desc { font-size:11px; color:var(--text-muted); margin-top:4px; }
+
+/* ─── List Items ─── */
+.list-item {
+    display:flex; align-items:center; gap:14px;
+    padding:14px; background:var(--bg-glass);
+    border:1px solid rgba(255,255,255,0.05);
+    border-radius:var(--radius);
+    margin-bottom:10px;
+    cursor:pointer; transition:all 0.3s;
+}
+.list-item:hover {
+    border-color:rgba(255,255,255,0.1);
+    background:rgba(255,255,255,0.05);
+    transform:translateX(4px);
+}
+.list-item .li-avatar {
+    width:48px; height:48px; border-radius:var(--radius-full);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:16px; flex-shrink:0;
+    border:2px solid rgba(255,255,255,0.1);
+}
+.list-item .li-info { flex:1; min-width:0; }
+.list-item .li-info h4 {
+    font-size:15px; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.list-item .li-info p { font-size:12px; color:var(--text-muted); margin-top:2px; }
+.list-item .li-meta { text-align:right; flex-shrink:0; }
+.list-item .li-meta .time { font-size:12px; color:var(--text-muted); }
+
+.tag {
+    display:inline-flex; align-items:center;
+    padding:4px 12px; border-radius:var(--radius-full);
+    font-size:11px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.3px;
+}
+.tag-present { background:rgba(0,230,118,0.15); color:var(--success); border:1px solid rgba(0,230,118,0.2); }
+.tag-absent { background:rgba(255,23,68,0.15); color:var(--danger); border:1px solid rgba(255,23,68,0.2); }
+.tag-late { background:rgba(255,171,0,0.15); color:var(--warning); border:1px solid rgba(255,171,0,0.2); }
+.tag-excused { background:rgba(0,176,255,0.15); color:var(--info); border:1px solid rgba(0,176,255,0.2); }
+
+/* ─── Bus Tracking ─── */
+.bus-card {
+    background:linear-gradient(135deg,rgba(0,245,212,0.08),rgba(157,78,221,0.08));
+    border:1px solid rgba(0,245,212,0.15);
+}
+.bus-card .bus-header {
+    display:flex; align-items:center; gap:12px; margin-bottom:16px;
+}
+.bus-card .bus-badge {
+    background:var(--electric-dim);
+    color:var(--electric);
+    padding:6px 14px; border-radius:var(--radius-full);
+    font-size:12px; font-weight:700;
+    border:1px solid rgba(0,245,212,0.2);
+    display:flex; align-items:center; gap:6px;
+}
+.bus-card .bus-badge .dot {
+    width:8px; height:8px; background:var(--electric);
+    border-radius:50%; animation:pulse-glow 2s infinite;
+}
+.map-track {
+    position:relative; height:200px;
+    background:var(--bg-deep);
+    border-radius:var(--radius); overflow:hidden;
+    margin-bottom:16px;
+    border:1px solid rgba(255,255,255,0.06);
+}
+.map-track::before {
+    content:''; position:absolute;
+    top:50%; left:8%; right:8%; height:3px;
+    background:linear-gradient(90deg,var(--electric),var(--violet));
+    border-radius:3px; transform:translateY(-50%);
+    opacity:0.4;
+}
+.map-stop {
+    position:absolute; top:50%; transform:translate(-50%,-50%);
+    width:14px; height:14px; background:var(--bg-deep);
+    border:3px solid rgba(255,255,255,0.2);
+    border-radius:50%; z-index:2;
+    transition:all 0.3s;
+}
+.map-stop.done { border-color:var(--electric); background:var(--electric); box-shadow:0 0 10px var(--electric); }
+.map-stop.current { border-color:var(--amber); background:var(--amber); width:20px; height:20px; box-shadow:0 0 20px var(--amber); animation:pulse-glow 2s infinite; }
+.map-stop.upcoming { border-color:rgba(255,255,255,0.1); }
+.map-bus-icon {
+    position:absolute; top:30%; left:55%;
+    transform:translate(-50%,-50%);
+    background:linear-gradient(135deg,var(--electric),var(--cyan));
+    color:var(--bg-deep); padding:8px 16px;
+    border-radius:var(--radius); font-size:13px; font-weight:700;
+    box-shadow:var(--glow-electric);
+    animation:bounce-soft 2s ease-in-out infinite;
+    z-index:3;
+}
+.map-label {
+    position:absolute; font-size:11px; font-weight:600;
+    color:var(--text-secondary); background:rgba(10,10,26,0.8);
+    padding:3px 8px; border-radius:6px;
+}
+
+/* ─── M-Pesa Card ─── */
+.mpesa-card {
+    background:linear-gradient(135deg,#00a650,#008f45);
+    border-radius:var(--radius-lg);
+    padding:24px; margin-bottom:16px;
+    position:relative; overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,166,80,0.3);
+}
+.mpesa-card::before {
+    content:''; position:absolute; top:-50%; right:-30%;
+    width:200px; height:200px; border-radius:50%;
+    background:rgba(255,255,255,0.05);
+}
+.mpesa-card .mp-brand {
+    display:flex; align-items:center; gap:10px; margin-bottom:20px;
+}
+.mpesa-card .mp-icon {
+    width:48px; height:48px; background:white;
+    border-radius:var(--radius); display:flex;
+    align-items:center; justify-content:center;
+    font-size:24px; box-shadow:0 4px 15px rgba(0,0,0,0.2);
+}
+.mpesa-card .mp-amount {
+    font-size:40px; font-weight:800;
+    font-family:'Space Grotesk',sans-serif;
+    margin-bottom:4px;
+}
+.mpesa-card .mp-desc { opacity:0.9; font-size:14px; }
+
+/* ─── QR Code ─── */
+.qr-wrap {
+    display:flex; flex-direction:column;
+    align-items:center; padding:24px;
+}
+.qr-box {
+    width:200px; height:200px;
+    background:white; padding:16px;
+    border-radius:var(--radius);
+    box-shadow:0 0 40px rgba(0,245,212,0.2);
+    margin-bottom:16px;
+    position:relative;
+}
+.qr-box::before {
+    content:''; position:absolute; inset:-3px;
+    border-radius:calc(var(--radius) + 3px);
+    background:linear-gradient(135deg,var(--electric),var(--magenta),var(--amber));
+    z-index:-1; opacity:0.5;
+}
+.qr-timer { font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:8px; }
+.qr-timer .pulse-dot {
+    width:8px; height:8px; background:var(--success);
+    border-radius:50%; animation:pulse-glow 1.5s infinite;
+}
+
+/* ─── Emergency ─── */
+.emergency-banner {
+    background:linear-gradient(135deg,var(--danger),#b71c1c);
+    color:white; padding:16px 20px;
+    border-radius:var(--radius-lg);
+    margin:0 16px 16px;
+    display:none; position:relative; overflow:hidden;
+    box-shadow:0 0 30px rgba(255,23,68,0.3);
+}
+.emergency-banner.active { display:block; animation:slide-up 0.3s ease; }
+.emergency-banner::before {
+    content:''; position:absolute; inset:0;
+    background:repeating-linear-gradient(
+        45deg,transparent,transparent 10px,
+        rgba(255,255,255,0.03) 10px,rgba(255,255,255,0.03) 20px
+    );
+}
+.emergency-btn {
+    background:linear-gradient(135deg,var(--danger),#b71c1c);
+    color:white; border:none; padding:24px;
+    border-radius:var(--radius-lg); font-size:18px;
+    font-weight:800; width:100%; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    gap:12px; transition:all 0.3s;
+    box-shadow:0 8px 30px rgba(255,23,68,0.3);
+    text-transform:uppercase; letter-spacing:1px;
+    position:relative; overflow:hidden;
+}
+.emergency-btn:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(255,23,68,0.4); }
+.emergency-btn:active { transform:scale(0.98); }
+.emergency-btn.active {
+    background:linear-gradient(135deg,var(--success),#00c853);
+    box-shadow:0 8px 30px rgba(0,230,118,0.3);
+}
+.emergency-btn .siren {
+    font-size:28px; animation:bounce-soft 0.5s ease-in-out infinite;
+}
+
+/* ─── Insights ─── */
+.insight-card {
+    background:var(--bg-glass);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:var(--radius-lg);
+    padding:20px; margin-bottom:12px;
+    position:relative; overflow:hidden;
+    transition:all 0.3s;
+}
+.insight-card:hover { border-color:rgba(255,255,255,0.1); }
+.insight-card::before {
+    content:''; position:absolute; top:0; left:0;
+    width:4px; height:100%;
+    border-radius:0 4px 4px 0;
+}
+.insight-card.danger::before { background:var(--danger); box-shadow:0 0 10px var(--danger); }
+.insight-card.warning::before { background:var(--warning); box-shadow:0 0 10px var(--warning); }
+.insight-card.success::before { background:var(--success); box-shadow:0 0 10px var(--success); }
+.insight-card .in-label {
+    font-size:12px; color:var(--text-muted);
+    text-transform:uppercase; letter-spacing:1px;
+    margin-bottom:8px;
+}
+.insight-card .in-value {
+    font-size:28px; font-weight:800;
+    font-family:'Space Grotesk',sans-serif;
+    margin-bottom:4px;
+}
+.insight-card .in-desc { font-size:13px; color:var(--text-secondary); }
+.insight-card .in-trend {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:12px; margin-top:10px;
+    padding:6px 12px; background:rgba(255,255,255,0.05);
+    border-radius:var(--radius-full);
+    border:1px solid rgba(255,255,255,0.06);
+}
+
+/* ─── Charts ─── */
+.chart-bar {
+    display:flex; align-items:flex-end; gap:8px;
+    height:120px; padding:10px 0 24px;
+}
+.chart-bar .bar {
+    flex:1; border-radius:6px 6px 0 0;
+    min-height:8px; position:relative;
+    transition:height 0.8s cubic-bezier(0.4,0,0.2,1);
+    background:linear-gradient(to top,var(--electric),var(--cyan));
+    opacity:0.8;
+}
+.chart-bar .bar:hover { opacity:1; }
+.chart-bar .bar-val {
+    position:absolute; top:-20px; left:50%;
+    transform:translateX(-50%);
+    font-size:11px; font-weight:700; color:var(--electric);
+}
+.chart-bar .bar-lbl {
+    position:absolute; bottom:-20px; left:50%;
+    transform:translateX(-50%);
+    font-size:10px; color:var(--text-muted);
+    white-space:nowrap;
+}
+
+/* ─── Modals ─── */
+.modal-overlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.7);
+    z-index:200; display:none;
+    align-items:flex-end; justify-content:center;
+    backdrop-filter:blur(8px);
+}
+.modal-overlay.active { display:flex; }
+.modal {
+    background:var(--bg-surface);
+    width:100%; max-width:500px;
+    max-height:90vh; overflow-y:auto;
+    border-radius:var(--radius-xl) var(--radius-xl) 0 0;
+    padding:24px; animation:slide-up 0.3s ease;
+    border:1px solid rgba(255,255,255,0.08);
+    border-bottom:none;
+}
+.modal-header {
+    display:flex; align-items:center;
+    justify-content:space-between; margin-bottom:20px;
+}
+.modal-header h3 { font-size:20px; font-weight:700; }
+.modal-close {
+    width:36px; height:36px;
+    background:var(--bg-glass); border:none;
+    border-radius:var(--radius-full);
+    color:var(--text-muted); font-size:18px;
+    cursor:pointer; display:flex;
+    align-items:center; justify-content:center;
+    transition:all 0.3s;
+}
+.modal-close:hover { background:rgba(255,255,255,0.1); color:var(--text-primary); }
+
+/* ─── Forms ─── */
+.form-group { margin-bottom:18px; }
+.form-group label {
+    display:block; font-size:12px; font-weight:600;
+    margin-bottom:8px; color:var(--text-secondary);
+    text-transform:uppercase; letter-spacing:0.5px;
+}
+.form-group input, .form-group select, .form-group textarea {
+    width:100%; padding:16px 18px;
+    background:var(--bg-glass);
+    border:1.5px solid rgba(255,255,255,0.08);
+    border-radius:var(--radius);
+    font-size:15px; color:var(--text-primary);
+    font-family:inherit; transition:all 0.3s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline:none; border-color:var(--electric);
+    box-shadow:0 0 0 4px var(--electric-dim);
+}
+.form-group textarea { min-height:100px; resize:vertical; }
+
+/* ─── Toggle ─── */
+.toggle { display:flex; align-items:center; gap:14px; }
+.toggle-switch {
+    width:52px; height:30px;
+    background:rgba(255,255,255,0.1);
+    border-radius:var(--radius-full);
+    position:relative; cursor:pointer;
+    transition:all 0.3s;
+    border:1px solid rgba(255,255,255,0.06);
+}
+.toggle-switch.active {
+    background:var(--success);
+    box-shadow:0 0 15px rgba(0,230,118,0.3);
+}
+.toggle-switch::after {
+    content:''; position:absolute; top:3px; left:3px;
+    width:22px; height:22px; background:white;
+    border-radius:50%; transition:transform 0.3s;
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+}
+.toggle-switch.active::after { transform:translateX(22px); }
+
+/* ─── Scanner ─── */
+.scanner-view {
+    position:relative; aspect-ratio:4/3;
+    background:var(--bg-deep);
+    border-radius:var(--radius-lg); overflow:hidden;
+    margin-bottom:16px; border:1px solid rgba(255,255,255,0.08);
+}
+.scanner-view .scan-overlay {
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+}
+.scanner-view .scan-frame {
+    width:220px; height:220px;
+    border:3px solid var(--electric);
+    border-radius:24px; position:relative;
+    box-shadow:0 0 30px rgba(0,245,212,0.2), inset 0 0 30px rgba(0,245,212,0.05);
+}
+.scanner-view .scan-frame::before,
+.scanner-view .scan-frame::after {
+    content:''; position:absolute; width:24px; height:24px;
+    border-color:var(--electric); border-style:solid;
+}
+.scanner-view .scan-frame::before {
+    top:-3px; left:-3px;
+    border-width:4px 0 0 4px;
+    border-radius:20px 0 0 0;
+}
+.scanner-view .scan-frame::after {
+    bottom:-3px; right:-3px;
+    border-width:0 4px 4px 0;
+    border-radius:0 0 20px 0;
+}
+.scanner-view .scan-line {
+    position:absolute; left:0; right:0; height:2px;
+    background:var(--electric);
+    box-shadow:0 0 15px var(--electric), 0 0 30px var(--electric);
+    animation:scan-line 2.5s linear infinite;
+}
+.scanner-view .scan-hint {
+    position:absolute; bottom:20px; left:0; right:0;
+    text-align:center; color:var(--text-secondary);
+    font-size:14px; text-shadow:0 2px 8px rgba(0,0,0,0.8);
+}
+
+/* ─── Fingerprint ─── */
+.fp-scanner {
+    width:140px; height:140px; margin:0 auto 20px;
+    border:3px solid var(--electric);
+    border-radius:50%; display:flex;
+    align-items:center; justify-content:center;
+    font-size:56px; position:relative;
+    cursor:pointer; transition:all 0.4s;
+    background:var(--bg-glass);
+    box-shadow:0 0 30px rgba(0,245,212,0.1);
+}
+.fp-scanner.scanning {
+    border-color:var(--amber);
+    box-shadow:0 0 0 15px rgba(255,158,0,0.1), 0 0 0 30px rgba(255,158,0,0.05);
+    animation:pulse-glow 1s infinite;
+}
+.fp-scanner.matched {
+    border-color:var(--success);
+    background:rgba(0,230,118,0.1);
+    box-shadow:0 0 30px rgba(0,230,118,0.3);
+}
+
+/* ─── Roll Call ─── */
+.roll-grid {
+    display:grid; grid-template-columns:repeat(4,1fr);
+    gap:8px; margin-bottom:16px;
+}
+.roll-item {
+    padding:14px 6px; border-radius:var(--radius-sm);
+    text-align:center; cursor:pointer;
+    border:2px solid rgba(255,255,255,0.06);
+    transition:all 0.3s; font-size:13px; font-weight:700;
+    background:var(--bg-glass); color:var(--text-secondary);
+}
+.roll-item.safe {
+    background:rgba(0,230,118,0.15);
+    border-color:var(--success);
+    color:var(--success);
+    box-shadow:0 0 15px rgba(0,230,118,0.1);
+}
+.roll-item.missing {
+    background:rgba(255,23,68,0.15);
+    border-color:var(--danger);
+    color:var(--danger);
+    box-shadow:0 0 15px rgba(255,23,68,0.1);
+}
+.roll-item:hover { transform:scale(1.05); }
+
+/* ─── Notification Panel ─── */
+.notif-panel {
+    position:fixed; top:0; right:-100%;
+    width:100%; max-width:380px; height:100vh;
+    background:var(--bg-surface);
+    z-index:150; transition:right 0.4s cubic-bezier(0.4,0,0.2,1);
+    overflow-y:auto; border-left:1px solid rgba(255,255,255,0.06);
+    box-shadow:-10px 0 40px rgba(0,0,0,0.4);
+}
+.notif-panel.active { right:0; }
+.notif-header {
+    padding:20px; border-bottom:1px solid rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; background:var(--bg-surface);
+    backdrop-filter:blur(20px); z-index:2;
+}
+.notif-item {
+    padding:16px 20px;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    cursor:pointer; transition:all 0.3s;
+    position:relative;
+}
+.notif-item:hover { background:rgba(255,255,255,0.03); }
+.notif-item.unread::before {
+    content:''; position:absolute; left:0; top:20px;
+    width:6px; height:6px; border-radius:50%;
+    background:var(--electric);
+    box-shadow:0 0 10px var(--electric);
+}
+.notif-item .nt-title { font-weight:600; font-size:14px; }
+.notif-item .nt-body { font-size:13px; color:var(--text-muted); margin-top:4px; }
+.notif-item .nt-time { font-size:11px; color:var(--text-muted); margin-top:6px; }
+
+/* ─── Toast ─── */
+.toast-container {
+    position:fixed; top:20px; left:50%;
+    transform:translateX(-50%); z-index:300;
+    display:flex; flex-direction:column; gap:10px;
+    pointer-events:none;
+}
+.toast {
+    background:var(--bg-surface);
+    color:var(--text-primary); padding:16px 22px;
+    border-radius:var(--radius);
+    font-size:14px; font-weight:500;
+    box-shadow:var(--shadow-float);
+    display:flex; align-items:center; gap:12px;
+    animation:slide-up 0.3s ease, fade-out 0.3s ease 2.7s forwards;
+    pointer-events:auto; min-width:300px;
+    border:1px solid rgba(255,255,255,0.08);
+    backdrop-filter:blur(20px);
+}
+.toast.success { border-color:rgba(0,230,118,0.3); box-shadow:0 8px 32px rgba(0,230,118,0.15); }
+.toast.error { border-color:rgba(255,23,68,0.3); box-shadow:0 8px 32px rgba(255,23,68,0.15); }
+.toast.warning { border-color:rgba(255,171,0,0.3); box-shadow:0 8px 32px rgba(255,171,0,0.15); }
+@keyframes fade-out { to { opacity:0; transform:translateY(-20px); } }
+
+/* ─── Misc ─── */
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-muted); }
+.empty-state .es-icon { font-size:48px; margin-bottom:12px; opacity:0.4; }
+.badge {
+    display:inline-flex; align-items:center;
+    padding:4px 12px; border-radius:var(--radius-full);
+    font-size:11px; font-weight:700;
+}
+.badge-glow-green { background:rgba(0,230,118,0.15); color:var(--success); border:1px solid rgba(0,230,118,0.2); }
+.badge-glow-red { background:rgba(255,23,68,0.15); color:var(--danger); border:1px solid rgba(255,23,68,0.2); }
+.badge-glow-amber { background:rgba(255,171,0,0.15); color:var(--warning); border:1px solid rgba(255,171,0,0.2); }
+.badge-glow-blue { background:rgba(0,176,255,0.15); color:var(--info); border:1px solid rgba(0,176,255,0.2); }
+
+.no-scrollbar::-webkit-scrollbar { display:none; }
+.no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+
+@media(min-width:768px) {
+    .content { max-width:700px; }
+    .quick-grid { grid-template-columns:repeat(4,1fr); }
+    .roll-grid { grid-template-columns:repeat(6,1fr); }
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════
+     SPLASH SCREEN
+     ═══════════════════════════════════════════ -->
+<div id="splash">
+    <div class="splash-ring">
+        <div class="splash-icon">🎓</div>
+    </div>
+    <h1>KUFICHA</h1>
+    <p>Smart School Attendance</p>
+    <div class="splash-dots">
+        <span></span><span></span><span></span>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     AUTH SCREEN
+     ═══════════════════════════════════════════ -->
+<div id="auth-screen">
+    <div class="auth-card">
+        <div class="auth-glow"></div>
+        <div class="auth-icon">🎓</div>
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Smart attendance for Kenyan schools</p>
+
+        <div class="role-selector">
+            <div class="role-btn active" data-role="parent" onclick="selectRole('parent')">
+                <span class="r-icon">👨‍👩‍👧</span>
+                <span class="r-label">Parent</span>
+            </div>
+            <div class="role-btn" data-role="school" onclick="selectRole('school')">
+                <span class="r-icon">🏫</span>
+                <span class="r-label">School</span>
+            </div>
+            <div class="role-btn" data-role="student" onclick="selectRole('student')">
+                <span class="r-icon">🧑‍🎓</span>
+                <span class="r-label">Student</span>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Phone Number</label>
+            <input type="tel" id="phoneInput" placeholder="07XX XXX XXX" value="0712345678">
+        </div>
+        <div class="input-group">
+            <label>PIN Code</label>
+            <input type="password" id="pinInput" placeholder="••••" value="1234" maxlength="4">
+        </div>
+        <button class="btn btn-primary" onclick="login()">
+            <span>🔐</span> Sign In
+        </button>
+        <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted)">
+            Demo mode — any phone + PIN <strong style="color:var(--electric)">1234</strong>
+        </p>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MAIN APP
+     ═══════════════════════════════════════════ -->
+<div id="app">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-top">
+            <h1><span class="logo-mark">🎓</span>Kuficha</h1>
+            <div class="header-actions">
+                <button class="header-btn" onclick="toggleNotifications()" style="position:relative">
+                    🔔
+                    <span class="badge ping" id="notifBadge">3</span>
+                </button>
+                <button class="header-btn" onclick="logout()">🚪</button>
+            </div>
+        </div>
+        <div class="user-strip">
+            <div class="user-avatar" id="userAvatar">JD</div>
+            <div class="user-info">
+                <h3 id="userName">John Doe</h3>
+                <p id="userRole">Parent • 2 Children</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Banner -->
+    <div class="emergency-banner" id="emergencyBanner">
+        <div style="display:flex;align-items:center;gap:14px;position:relative;z-index:1">
+            <span style="font-size:28px;animation:bounce-soft 0.5s ease-in-out infinite">🚨</span>
+            <div>
+                <div style="font-weight:800;font-size:16px;letter-spacing:0.5px">EMERGENCY LOCKDOWN ACTIVE</div>
+                <div style="font-size:13px;opacity:0.9;margin-top:2px">All gates secured. Stay in your classrooms.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+        <!-- ═══ PARENT DASHBOARD ═══ -->
+        <div class="section active" id="parentDashboard">
+            <div class="status-row">
+                <div class="status-pill present">
+                    <div class="num" id="presentCount">1</div>
+                    <div class="lbl">Present</div>
+                </div>
+                <div class="status-pill absent">
+                    <div class="num" id="absentCount">0</div>
+                    <div class="lbl">Absent</div>
+                </div>
+                <div class="status-pill late">
+                    <div class="num" id="lateCount">1</div>
+                    <div class="lbl">Late</div>
+                </div>
+            </div>
+
+            <!-- Bus Tracking -->
+            <div class="card bus-card">
+                <div class="bus-header">
+                    <div>
+                        <div class="card-title">🚌 Live Bus Tracking</div>
+                        <div class="card-subtitle">Route 4B • St. Marys Academy</div>
+                    </div>
+                    <div class="bus-badge"><span class="dot"></span>LIVE</div>
+                </div>
+                <div class="map-track">
+                    <div class="map-stop done" style="left:10%"></div>
+                    <div class="map-stop done" style="left:30%"></div>
+                    <div class="map-stop current" style="left:50%"></div>
+                    <div class="map-stop upcoming" style="left:70%"></div>
+                    <div class="map-stop upcoming" style="left:90%"></div>
+                    <div class="map-bus-icon">🚌 KBZ 123X</div>
+                    <div class="map-label" style="top:65%;left:10%">🏠 Home</div>
+                    <div class="map-label" style="top:65%;left:50%">🏫 School</div>
+                    <div class="map-label" style="top:65%;left:90%">🏙️ Town</div>
+                </div>
+                <div style="display:flex;gap:10px">
+                    <div style="flex:1;background:var(--bg-glass);padding:14px;border-radius:var(--radius);text-align:center;border:1px solid rgba(255,255,255,0.06)">
+                        <div style="font-size:24px;font-weight:800;color:var(--electric);font-family:'Space Grotesk',sans-serif">8 min</div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">ETA to your stop</div>
+                    </div>
+                    <div style="flex:1;background:var(--bg-glass);padding:14px;border-radius:var(--radius);text-align:center;border:1px solid rgba(255,255,255,0.06)">
+                        <div style="font-size:24px;font-weight:800;color:var(--violet);font-family:'Space Grotesk',sans-serif">12</div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Students on board</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-grid">
+                <div class="quick-tile" onclick="openPayFees()">
+                    <div class="qt-icon">💳</div>
+                    <div class="qt-label">Pay Fees</div>
+                    <div class="qt-desc">M-Pesa instant</div>
+                </div>
+                <div class="quick-tile" onclick="openReportAbsence()">
+                    <div class="qt-icon">📝</div>
+                    <div class="qt-label">Report Absence</div>
+                    <div class="qt-desc">Sick or absent</div>
+                </div>
+                <div class="quick-tile" onclick="openAttendanceHistory()">
+                    <div class="qt-icon">📊</div>
+                    <div class="qt-label">Attendance</div>
+                    <div class="qt-desc">History & reports</div>
+                </div>
+                <div class="quick-tile" onclick="openStudentID()">
+                    <div class="qt-icon">🪪</div>
+                    <div class="qt-label">Student ID</div>
+                    <div class="qt-desc">Digital wallet</div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📋 Recent Activity</div>
+                    <span style="font-size:12px;color:var(--text-muted);cursor:pointer" onclick="openAttendanceHistory()">View All →</span>
+                </div>
+                <div id="activityList">
+                    <div class="list-item">
+                        <div class="li-avatar" style="background:linear-gradient(135deg,var(--success),#00c853);box-shadow:0 4px 15px rgba(0,230,118,0.3)">JM</div>
+                        <div class="li-info">
+                            <h4>James Mwangi</h4>
+                            <p>Scanned in at Main Gate</p>
+                        </div>
+                        <div class="li-meta">
+                            <div class="time">7:45 AM</div>
+                            <span class="tag tag-present">Present</span>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div class="li-avatar" style="background:linear-gradient(135deg,var(--warning),#ff6d00);box-shadow:0 4px 15px rgba(255,171,0,0.3)">WM</div>
+                        <div class="li-info">
+                            <h4>Wanjiku Muthoni</h4>
+                            <p>Scanned in at Main Gate</p>
+                        </div>
+                        <div class="li-meta">
+                            <div class="time">8:15 AM</div>
+                            <span class="tag tag-late">Late</span>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div class="li-avatar" style="background:linear-gradient(135deg,var(--electric),var(--cyan));box-shadow:0 4px 15px rgba(0,245,212,0.3)">JO</div>
+                        <div class="li-info">
+                            <h4>John Ochieng</h4>
+                            <p>Bus boarded — Route 4B</p>
+                        </div>
+                        <div class="li-meta">
+                            <div class="time">6:30 AM</div>
+                            <span class="tag tag-present">On Bus</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ SCHOOL DASHBOARD ═══ -->
+        <div class="section" id="schoolDashboard">
+            <div class="status-row">
+                <div class="status-pill present">
+                    <div class="num">847</div>
+                    <div class="lbl">Present</div>
+                </div>
+                <div class="status-pill absent">
+                    <div class="num">23</div>
+                    <div class="lbl">Absent</div>
+                </div>
+                <div class="status-pill late">
+                    <div class="num">12</div>
+                    <div class="lbl">Late</div>
+                </div>
+            </div>
+
+            <div class="quick-grid">
+                <div class="quick-tile" onclick="openScanner()">
+                    <div class="qt-icon">📷</div>
+                    <div class="qt-label">Gate Scanner</div>
+                    <div class="qt-desc">NFC/QR check-in</div>
+                </div>
+                <div class="quick-tile" onclick="openExamMode()">
+                    <div class="qt-icon">🛡️</div>
+                    <div class="qt-label">Exam Mode</div>
+                    <div class="qt-desc">Biometric + photo</div>
+                </div>
+                <div class="quick-tile" onclick="openEmergency()">
+                    <div class="qt-icon">🚨</div>
+                    <div class="qt-label">Emergency</div>
+                    <div class="qt-desc">Lockdown & roll call</div>
+                </div>
+                <div class="quick-tile" onclick="openAIInsights()">
+                    <div class="qt-icon">🤖</div>
+                    <div class="qt-label">AI Insights</div>
+                    <div class="qt-desc">Analytics & alerts</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📊 Todays Attendance</div>
+                    <span class="badge badge-glow-green">● Live</span>
+                </div>
+                <div class="chart-bar">
+                    <div class="bar" style="height:85%"><div class="bar-val">85%</div><div class="bar-lbl">Form 1</div></div>
+                    <div class="bar" style="height:92%"><div class="bar-val">92%</div><div class="bar-lbl">Form 2</div></div>
+                    <div class="bar" style="height:78%"><div class="bar-val">78%</div><div class="bar-lbl">Form 3</div></div>
+                    <div class="bar" style="height:88%"><div class="bar-val">88%</div><div class="bar-lbl">Form 4</div></div>
+                    <div class="bar" style="height:95%"><div class="bar-val">95%</div><div class="bar-lbl">Staff</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">⚠️ At-Risk Students</div>
+                    <span style="font-size:12px;color:var(--text-muted)">AI Flagged</span>
+                </div>
+                <div class="list-item" onclick="showStudentDetail('Peter Kamau')">
+                    <div class="li-avatar" style="background:linear-gradient(135deg,var(--danger),#b71c1c);box-shadow:0 4px 15px rgba(255,23,68,0.3)">PK</div>
+                    <div class="li-info">
+                        <h4>Peter Kamau</h4>
+                        <p>Absent 4 days this week • Form 3B</p>
+                    </div>
+                    <div class="li-meta">
+                        <span class="tag tag-absent">High Risk</span>
+                    </div>
+                </div>
+                <div class="list-item" onclick="showStudentDetail('Grace Wanjiku')">
+                    <div class="li-avatar" style="background:linear-gradient(135deg,var(--warning),#ff6d00);box-shadow:0 4px 15px rgba(255,171,0,0.3)">GW</div>
+                    <div class="li-info">
+                        <h4>Grace Wanjiku</h4>
+                        <p>Late 6 times this month • Form 2A</p>
+                    </div>
+                    <div class="li-meta">
+                        <span class="tag tag-late">Medium</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ STUDENT DASHBOARD ═══ -->
+        <div class="section" id="studentDashboard">
+            <div class="card" style="text-align:center;padding:36px 24px;background:linear-gradient(135deg,rgba(0,245,212,0.08),rgba(157,78,221,0.08));border-color:rgba(0,245,212,0.15)">
+                <div style="width:90px;height:90px;background:linear-gradient(135deg,var(--electric),var(--magenta));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:40px;box-shadow:0 8px 30px rgba(0,245,212,0.3);border:3px solid rgba(255,255,255,0.1)">👤</div>
+                <h2 style="margin-bottom:4px;font-size:22px">James Mwangi</h2>
+                <p style="color:var(--text-muted);margin-bottom:16px">Adm: 4521 • Form 3B</p>
+                <span class="badge badge-glow-green">✓ Verified Student</span>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🪪 Digital Student ID</div>
+                    <span class="badge badge-glow-green">Active</span>
+                </div>
+                <div class="qr-wrap">
+                    <div class="qr-box">
+                        <svg viewBox="0 0 100 100" style="width:100%;height:100%">
+                            <rect x="0" y="0" width="100" height="100" fill="white"/>
+                            <rect x="10" y="10" width="25" height="25" fill="#0a0a1a"/>
+                            <rect x="15" y="15" width="15" height="15" fill="white"/>
+                            <rect x="18" y="18" width="9" height="9" fill="#0a0a1a"/>
+                            <rect x="65" y="10" width="25" height="25" fill="#0a0a1a"/>
+                            <rect x="70" y="15" width="15" height="15" fill="white"/>
+                            <rect x="73" y="18" width="9" height="9" fill="#0a0a1a"/>
+                            <rect x="10" y="65" width="25" height="25" fill="#0a0a1a"/>
+                            <rect x="15" y="70" width="15" height="15" fill="white"/>
+                            <rect x="18" y="73" width="9" height="9" fill="#0a0a1a"/>
+                            <rect x="40" y="10" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="50" y="10" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="40" y="20" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="45" y="25" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="55" y="15" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="40" y="40" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="50" y="45" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="60" y="40" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="45" y="55" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="55" y="50" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="65" y="55" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="70" y="45" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="75" y="65" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="80" y="70" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="70" y="75" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="85" y="80" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="40" y="65" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="45" y="70" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="50" y="75" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="55" y="80" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="60" y="85" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="40" y="85" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="10" y="45" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="20" y="50" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="25" y="40" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="30" y="55" width="5" height="5" fill="#0a0a1a"/>
+                            <rect x="15" y="60" width="5" height="5" fill="#0a0a1a"/>
+                        </svg>
+                    </div>
+                    <div class="qr-timer">
+                        <div class="pulse-dot"></div>
+                        <span>Refreshes in <span id="qrTimer" style="color:var(--electric);font-weight:700">30</span>s</span>
+                    </div>
+                    <p style="margin-top:14px;font-size:13px;color:var(--text-muted);text-align:center">
+                        Show this QR at the gate if you forgot your physical card
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">📚 Access Points</div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <span style="font-size:22px">📖</span>
+                            <span style="font-weight:600">Library</span>
+                        </div>
+                        <span class="badge badge-glow-green">Access Granted</span>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <span style="font-size:22px">🧪</span>
+                            <span style="font-weight:600">Science Lab</span>
+                        </div>
+                        <span class="badge badge-glow-green">Access Granted</span>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <span style="font-size:22px">🍽️</span>
+                            <span style="font-weight:600">Cafeteria</span>
+                        </div>
+                        <span class="badge badge-glow-green">Access Granted</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ SCANNER PAGE ═══ -->
+        <div class="section" id="scannerPage">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📷 Gate Scanner</div>
+                    <span class="badge badge-glow-green">● Active</span>
+                </div>
+                <div class="scanner-view">
+                    <div class="scan-overlay">
+                        <div class="scan-frame">
+                            <div class="scan-line"></div>
+                        </div>
+                    </div>
+                    <div class="scan-hint">Align QR code or tap NFC card</div>
+                </div>
+                <div style="display:flex;gap:10px">
+                    <button class="btn btn-primary" onclick="simulateScan('present')">
+                        <span>✅</span> Simulate Scan In
+                    </button>
+                    <button class="btn btn-glass" onclick="simulateScan('out')">
+                        <span>🚪</span> Simulate Scan Out
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">📋 Recent Scans</div>
+                <div id="scanLog">
+                    <div class="list-item">
+                        <div class="li-avatar" style="background:linear-gradient(135deg,var(--success),#00c853);box-shadow:0 4px 15px rgba(0,230,118,0.3)">JM</div>
+                        <div class="li-info">
+                            <h4>James Mwangi</h4>
+                            <p>Form 3B • Adm: 4521</p>
+                        </div>
+                        <div class="li-meta">
+                            <div class="time">7:45 AM</div>
+                            <span class="tag tag-present">IN</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ EXAM MODE ═══ -->
+        <div class="section" id="examPage">
+            <div class="card" style="border-color:rgba(247,37,133,0.2)">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">🛡️ Exam Hall Verification</div>
+                        <div class="card-subtitle">KCSE 2026 • Hall A</div>
+                    </div>
+                    <span class="badge badge-glow-red">🔒 Secure</span>
+                </div>
+                <div style="text-align:center;padding:24px">
+                    <div class="fp-scanner" id="fpScanner" onclick="scanFingerprint()">👆</div>
+                    <p style="font-size:14px;color:var(--text-muted);margin-bottom:18px">
+                        Tap to verify fingerprint + photo
+                    </p>
+                    <div id="verificationResult" style="display:none">
+                        <div style="width:100px;height:100px;margin:0 auto 14px;border-radius:50%;overflow:hidden;border:3px solid var(--success);box-shadow:0 0 30px rgba(0,230,118,0.3)">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=James" style="width:100%;height:100%" alt="Student">
+                        </div>
+                        <h3 style="color:var(--success);font-size:20px">✓ Verified</h3>
+                        <p style="margin-top:4px">James Mwangi • Adm: 4521</p>
+                        <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Fingerprint + Photo match confirmed</p>
+                    </div>
+                </div>
+                <div style="background:var(--bg-glass);padding:18px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06);margin-top:16px">
+                    <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text-secondary)">📊 Session Stats</div>
+                    <div style="display:flex;gap:10px">
+                        <div style="flex:1;text-align:center;padding:12px;background:var(--bg-deep);border-radius:var(--radius);border:1px solid rgba(0,230,118,0.1)">
+                            <div style="font-size:26px;font-weight:800;color:var(--success);font-family:'Space Grotesk',sans-serif">142</div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Verified</div>
+                        </div>
+                        <div style="flex:1;text-align:center;padding:12px;background:var(--bg-deep);border-radius:var(--radius);border:1px solid rgba(255,171,0,0.1)">
+                            <div style="font-size:26px;font-weight:800;color:var(--warning);font-family:'Space Grotesk',sans-serif">3</div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Pending</div>
+                        </div>
+                        <div style="flex:1;text-align:center;padding:12px;background:var(--bg-deep);border-radius:var(--radius);border:1px solid rgba(255,23,68,0.1)">
+                            <div style="font-size:26px;font-weight:800;color:var(--danger);font-family:'Space Grotesk',sans-serif">0</div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Mismatches</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">📝 Tamper-Proof Log</div>
+                <div class="list-item">
+                    <div class="li-info">
+                        <h4>James Mwangi</h4>
+                        <p style="font-size:11px;color:var(--text-muted)">Hash: 0x7f3a...9e2d • KNEC Ref: 4521</p>
+                    </div>
+                    <div class="li-meta">
+                        <span class="badge badge-glow-green">✓ Blockchain</span>
+                    </div>
+                </div>
+                <div class="list-item">
+                    <div class="li-info">
+                        <h4>Sarah Otieno</h4>
+                        <p style="font-size:11px;color:var(--text-muted)">Hash: 0x9b2c...4f1a • KNEC Ref: 4522</p>
+                    </div>
+                    <div class="li-meta">
+                        <span class="badge badge-glow-green">✓ Blockchain</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ EMERGENCY PAGE ═══ -->
+        <div class="section" id="emergencyPage">
+            <button class="emergency-btn" id="emergencyBtn" onclick="toggleEmergency()">
+                <span class="siren">🚨</span>
+                <span id="emergencyBtnText">ACTIVATE EMERGENCY LOCKDOWN</span>
+            </button>
+            <div class="card" id="rollCallCard" style="display:none">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">📋 Emergency Roll Call</div>
+                        <div class="card-subtitle">Mark students as safe</div>
+                    </div>
+                    <span class="badge badge-glow-red" id="missingCount">0 Missing</span>
+                </div>
+                <div class="roll-grid" id="rollGrid"></div>
+                <button class="btn btn-primary" style="background:linear-gradient(135deg,var(--success),#00c853);box-shadow:0 4px 20px rgba(0,230,118,0.3)" onclick="completeRollCall()">
+                    <span>✓</span> Complete Roll Call
+                </button>
+            </div>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">📞 Emergency Contacts</div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <span style="font-size:28px">👮</span>
+                            <div>
+                                <div style="font-weight:700">Local Police</div>
+                                <div style="font-size:12px;color:var(--text-muted)">Ongata Rongai Station</div>
+                            </div>
+                        </div>
+                        <a href="tel:999" class="btn" style="width:auto;padding:10px 18px;font-size:14px;background:var(--danger);color:white;text-decoration:none;border-radius:var(--radius-full);box-shadow:0 4px 15px rgba(255,23,68,0.3)">📞 Call</a>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <span style="font-size:28px">🚑</span>
+                            <div>
+                                <div style="font-weight:700">Ambulance</div>
+                                <div style="font-size:12px;color:var(--text-muted)">Emergency Services</div>
+                            </div>
+                        </div>
+                        <a href="tel:999" class="btn" style="width:auto;padding:10px 18px;font-size:14px;background:var(--danger);color:white;text-decoration:none;border-radius:var(--radius-full);box-shadow:0 4px 15px rgba(255,23,68,0.3)">📞 Call</a>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <span style="font-size:28px">🔥</span>
+                            <div>
+                                <div style="font-weight:700">Fire Department</div>
+                                <div style="font-size:12px;color:var(--text-muted)">Kajiado County</div>
+                            </div>
+                        </div>
+                        <a href="tel:999" class="btn" style="width:auto;padding:10px 18px;font-size:14px;background:var(--danger);color:white;text-decoration:none;border-radius:var(--radius-full);box-shadow:0 4px 15px rgba(255,23,68,0.3)">📞 Call</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ AI INSIGHTS ═══ -->
+        <div class="section" id="aiInsightsPage">
+            <div class="insight-card danger">
+                <div class="in-label">🎯 Dropout Risk Alert</div>
+                <div class="in-value" style="color:var(--danger)">12 Students</div>
+                <div class="in-desc">Flagged with declining attendance patterns this term</div>
+                <div class="in-trend">📈 +3 from last week</div>
+            </div>
+            <div class="insight-card warning" style="border-left:4px solid var(--warning)">
+                <div class="in-label">⏰ Peak Congestion</div>
+                <div class="in-value" style="color:var(--warning)">7:45 — 8:00 AM</div>
+                <div class="in-desc">Recommended: Stagger entry by 10 mins for Forms 1 & 2</div>
+                <div class="in-trend">🚌 Bus delays contributing factor</div>
+            </div>
+            <div class="insight-card success" style="border-left:4px solid var(--success)">
+                <div class="in-label">📧 Auto-Letters Sent</div>
+                <div class="in-value" style="color:var(--success)">8 Letters</div>
+                <div class="in-desc">Generated and sent to parents of chronically absent students</div>
+                <div class="in-trend">✉️ 5 responses received</div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">📊 Attendance Trends</div>
+                <div class="chart-bar">
+                    <div class="bar" style="height:70%"><div class="bar-val">70%</div><div class="bar-lbl">Mon</div></div>
+                    <div class="bar" style="height:85%"><div class="bar-val">85%</div><div class="bar-lbl">Tue</div></div>
+                    <div class="bar" style="height:90%"><div class="bar-val">90%</div><div class="bar-lbl">Wed</div></div>
+                    <div class="bar" style="height:75%"><div class="bar-val">75%</div><div class="bar-lbl">Thu</div></div>
+                    <div class="bar" style="height:88%"><div class="bar-val">88%</div><div class="bar-lbl">Fri</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title" style="margin-bottom:14px">🤖 AI Recommendations</div>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                    <div style="padding:16px;background:var(--cyan-dim);border-radius:var(--radius);border-left:3px solid var(--cyan)">
+                        <div style="font-weight:700;margin-bottom:6px;color:var(--cyan)">💡 Staggered Entry</div>
+                        <div style="font-size:13px;color:var(--text-secondary)">Form 1 & 2 should arrive 10 mins earlier to reduce gate congestion by 40%</div>
+                    </div>
+                    <div style="padding:16px;background:var(--amber-dim);border-radius:var(--radius);border-left:3px solid var(--amber)">
+                        <div style="font-weight:700;margin-bottom:6px;color:var(--amber)">⚠️ Early Warning</div>
+                        <div style="font-size:13px;color:var(--text-secondary)">3 students in Form 3B show 60% attendance — parent meeting recommended</div>
+                    </div>
+                    <div style="padding:16px;background:var(--electric-dim);border-radius:var(--radius);border-left:3px solid var(--electric)">
+                        <div style="font-weight:700;margin-bottom:6px;color:var(--electric)">✅ Bus Optimization</div>
+                        <div style="font-size:13px;color:var(--text-secondary)">Route 4B consistently on time. Consider adding one more bus to Route 2A</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav" id="bottomNav">
+        <button class="nav-item active" data-section="dashboard" onclick="navigateTo('dashboard')">
+            <span class="n-icon">🏠</span>
+            <span>Home</span>
+        </button>
+        <button class="nav-item" data-section="scanner" onclick="navigateTo('scanner')">
+            <span class="n-icon">📷</span>
+            <span>Scan</span>
+        </button>
+        <button class="nav-item" data-section="emergency" onclick="navigateTo('emergency')">
+            <span class="n-icon">🚨</span>
+            <span>Emergency</span>
+        </button>
+        <button class="nav-item" data-section="insights" onclick="navigateTo('insights')">
+            <span class="n-icon">📊</span>
+            <span>Insights</span>
+        </button>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     NOTIFICATION PANEL
+     ═══════════════════════════════════════════ -->
+<div class="notif-panel" id="notificationPanel">
+    <div class="notif-header">
+        <h3 style="font-size:18px;font-weight:700">🔔 Notifications</h3>
+        <button class="modal-close" onclick="toggleNotifications()">✕</button>
+    </div>
+    <div class="notif-item unread" onclick="markRead(this)">
+        <div class="nt-title">🚌 Bus Alert</div>
+        <div class="nt-body">Route 4B is running 5 mins late due to traffic</div>
+        <div class="nt-time">2 mins ago</div>
+    </div>
+    <div class="notif-item unread" onclick="markRead(this)">
+        <div class="nt-title">📋 Attendance Update</div>
+        <div class="nt-body">James Mwangi scanned in at Main Gate</div>
+        <div class="nt-time">15 mins ago</div>
+    </div>
+    <div class="notif-item unread" onclick="markRead(this)">
+        <div class="nt-title">💳 Fee Reminder</div>
+        <div class="nt-body">Term 2 fees balance: KES 12,500 due in 5 days</div>
+        <div class="nt-time">1 hour ago</div>
+    </div>
+    <div class="notif-item" onclick="markRead(this)">
+        <div class="nt-title">📅 School Event</div>
+        <div class="nt-body">Parents meeting scheduled for Friday 3PM</div>
+        <div class="nt-time">3 hours ago</div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+     ═══════════════════════════════════════════ -->
+<!-- Pay Fees -->
+<div class="modal-overlay" id="payFeesModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>💳 Pay School Fees</h3>
+            <button class="modal-close" onclick="closeModal('payFeesModal')">✕</button>
+        </div>
+        <div class="mpesa-card">
+            <div class="mp-brand">
+                <div class="mp-icon">📱</div>
+                <div>
+                    <div style="font-weight:800;font-size:16px">M-Pesa</div>
+                    <div style="font-size:12px;opacity:.8">Pay Bill: 123456</div>
+                </div>
+            </div>
+            <div class="mp-amount">KES 12,500</div>
+            <div class="mp-desc">Term 2 Fees Balance</div>
+        </div>
+        <div class="form-group">
+            <label>Account Number</label>
+            <input type="text" value="4521-JAMES-MWANGI" readonly style="opacity:.7">
+        </div>
+        <div class="form-group">
+            <label>Amount (KES)</label>
+            <input type="number" id="feeAmount" value="12500">
+        </div>
+        <button class="btn btn-primary" onclick="processPayment()">
+            <span>📱</span> Pay with M-Pesa
+        </button>
+        <p style="text-align:center;margin-top:14px;font-size:12px;color:var(--text-muted)">
+            STK push will be sent to your phone
+        </p>
+    </div>
+</div>
+
+<!-- Report Absence -->
+<div class="modal-overlay" id="reportAbsenceModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>📝 Report Absence</h3>
+            <button class="modal-close" onclick="closeModal('reportAbsenceModal')">✕</button>
+        </div>
+        <div class="form-group">
+            <label>Select Student</label>
+            <select id="absentStudent">
+                <option>James Mwangi — Form 3B</option>
+                <option>Wanjiku Muthoni — Form 2A</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Reason</label>
+            <select id="absenceReason">
+                <option value="sick">🤒 Sick / Medical</option>
+                <option value="family">👨‍👩‍👧 Family Emergency</option>
+                <option value="travel">✈️ Travel</option>
+                <option value="other">📝 Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Duration</label>
+            <select>
+                <option>Today only</option>
+                <option>2-3 days</option>
+                <option>1 week</option>
+                <option>More than 1 week</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Additional Notes</label>
+            <textarea placeholder="Enter any additional details..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="submitAbsence()">
+            <span>📤</span> Submit Report
+        </button>
+    </div>
+</div>
+
+<!-- Attendance History -->
+<div class="modal-overlay" id="attendanceModal">
+    <div class="modal" style="max-height:95vh">
+        <div class="modal-header">
+            <h3>📊 Attendance History</h3>
+            <button class="modal-close" onclick="closeModal('attendanceModal')">✕</button>
+        </div>
+        <div class="report-header">
+            <select>
+                <option>James Mwangi</option>
+                <option>Wanjiku Muthoni</option>
+            </select>
+            <select>
+                <option>July 2026</option>
+                <option>June 2026</option>
+                <option>May 2026</option>
+            </select>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:18px">
+            <div style="flex:1;text-align:center;padding:14px;background:rgba(0,230,118,0.1);border-radius:var(--radius);border:1px solid rgba(0,230,118,0.15)">
+                <div style="font-size:22px;font-weight:800;color:var(--success);font-family:'Space Grotesk',sans-serif">18</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Present</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:14px;background:rgba(255,23,68,0.1);border-radius:var(--radius);border:1px solid rgba(255,23,68,0.15)">
+                <div style="font-size:22px;font-weight:800;color:var(--danger);font-family:'Space Grotesk',sans-serif">2</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Absent</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:14px;background:rgba(255,171,0,0.1);border-radius:var(--radius);border:1px solid rgba(255,171,0,0.15)">
+                <div style="font-size:22px;font-weight:800;color:var(--warning);font-family:'Space Grotesk',sans-serif">1</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Late</div>
+            </div>
+        </div>
+        <div style="margin-bottom:18px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <span style="font-size:13px;font-weight:600">Attendance Rate</span>
+                <span style="font-size:13px;font-weight:700;color:var(--success)">85.7%</span>
+            </div>
+            <div style="height:8px;background:var(--bg-glass);border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,0.06)">
+                <div style="width:85.7%;height:100%;background:linear-gradient(90deg,var(--success),#00c853);border-radius:4px;box-shadow:0 0 10px rgba(0,230,118,0.3)"></div>
+            </div>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text-secondary)">Recent Logs</div>
+        <div class="list-item">
+            <div class="li-info">
+                <h4>Friday, 18 July 2026</h4>
+                <p>Scanned in at 7:45 AM • Main Gate</p>
+            </div>
+            <span class="tag tag-present">Present</span>
+        </div>
+        <div class="list-item">
+            <div class="li-info">
+                <h4>Thursday, 17 July 2026</h4>
+                <p>Scanned in at 8:12 AM • Main Gate</p>
+            </div>
+            <span class="tag tag-late">Late</span>
+        </div>
+        <div class="list-item">
+            <div class="li-info">
+                <h4>Wednesday, 16 July 2026</h4>
+                <p>Reported sick by parent</p>
+            </div>
+            <span class="tag tag-excused">Excused</span>
+        </div>
+    </div>
+</div>
+
+<!-- Student Detail -->
+<div class="modal-overlay" id="studentDetailModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="studentDetailTitle">Student Details</h3>
+            <button class="modal-close" onclick="closeModal('studentDetailModal')">✕</button>
+        </div>
+        <div id="studentDetailContent"></div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// KUFICHA 2.0 — JAVASCRIPT ENGINE
+// ═══════════════════════════════════════════
+
+let currentRole = 'parent';
+let currentSection = 'dashboard';
+let emergencyActive = false;
+let qrTimer = 30;
+
+// ─── SPLASH & AUTH ───
+setTimeout(() => {
+    document.getElementById('splash').style.opacity = '0';
+    setTimeout(() => {
+        document.getElementById('splash').style.display = 'none';
+        document.getElementById('auth-screen').style.display = 'flex';
+    }, 600);
+}, 2500);
+
+function selectRole(role) {
+    currentRole = role;
+    document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-role="${role}"]`).classList.add('active');
+}
+
+function login() {
+    const phone = document.getElementById('phoneInput').value;
+    const pin = document.getElementById('pinInput').value;
+    if (phone.length < 10) { showToast('Enter valid phone number', 'error'); return; }
+    if (pin !== '1234') { showToast('Invalid PIN. Use 1234 for demo', 'error'); return; }
+
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    setupRoleUI();
+    startQRTimer();
+    showToast(`Welcome back! Logged in as ${currentRole}`, 'success');
+}
+
+function logout() {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('phoneInput').value = '';
+    document.getElementById('pinInput').value = '';
+    showToast('Logged out successfully', 'success');
+}
+
+function setupRoleUI() {
+    const navItems = document.querySelectorAll('.nav-item');
+    const headerName = document.getElementById('userName');
+    const headerRole = document.getElementById('userRole');
+    const avatar = document.getElementById('userAvatar');
+
+    if (currentRole === 'parent') {
+        navItems[0].innerHTML = '<span class="n-icon">🏠</span><span>Home</span>';
+        navItems[1].innerHTML = '<span class="n-icon">📷</span><span>Scan</span>';
+        navItems[2].innerHTML = '<span class="n-icon">🚨</span><span>Emergency</span>';
+        navItems[3].innerHTML = '<span class="n-icon">📊</span><span>Insights</span>';
+        headerName.textContent = 'John Doe';
+        headerRole.textContent = 'Parent • 2 Children';
+        avatar.textContent = 'JD';
+        showSection('parentDashboard');
+    } else if (currentRole === 'school') {
+        navItems[0].innerHTML = '<span class="n-icon">🏫</span><span>School</span>';
+        navItems[1].innerHTML = '<span class="n-icon">📷</span><span>Scanner</span>';
+        navItems[2].innerHTML = '<span class="n-icon">🛡️</span><span>Exam</span>';
+        navItems[3].innerHTML = '<span class="n-icon">🤖</span><span>AI</span>';
+        headerName.textContent = 'St. Marys Academy';
+        headerRole.textContent = 'Admin Portal';
+        avatar.textContent = 'SM';
+        showSection('schoolDashboard');
+    } else if (currentRole === 'student') {
+        navItems[0].innerHTML = '<span class="n-icon">🪪</span><span>My ID</span>';
+        navItems[1].innerHTML = '<span class="n-icon">📋</span><span>History</span>';
+        navItems[2].innerHTML = '<span class="n-icon">🚌</span><span>Bus</span>';
+        navItems[3].innerHTML = '<span class="n-icon">💳</span><span>Fees</span>';
+        headerName.textContent = 'James Mwangi';
+        headerRole.textContent = 'Form 3B • Adm: 4521';
+        avatar.textContent = 'JM';
+        showSection('studentDashboard');
+    }
+}
+
+// ─── NAVIGATION ───
+function navigateTo(section) {
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    document.querySelector(`[data-section="${section}"]`).classList.add('active');
+
+    if (currentRole === 'parent') {
+        if (section === 'dashboard') showSection('parentDashboard');
+        else if (section === 'scanner') showSection('scannerPage');
+        else if (section === 'emergency') showSection('emergencyPage');
+        else if (section === 'insights') showSection('aiInsightsPage');
+    } else if (currentRole === 'school') {
+        if (section === 'dashboard') showSection('schoolDashboard');
+        else if (section === 'scanner') showSection('scannerPage');
+        else if (section === 'emergency') showSection('examPage');
+        else if (section === 'insights') showSection('aiInsightsPage');
+    } else if (currentRole === 'student') {
+        if (section === 'dashboard') showSection('studentDashboard');
+        else if (section === 'scanner') showSection('scannerPage');
+        else if (section === 'emergency') showSection('emergencyPage');
+        else if (section === 'insights') openPayFees();
+    }
+}
+
+function showSection(sectionId) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById(sectionId).classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+function openScanner() { navigateTo('scanner'); }
+function openExamMode() { showSection('examPage'); }
+function openEmergency() { showSection('emergencyPage'); }
+function openAIInsights() { showSection('aiInsightsPage'); }
+function openStudentID() { 
+    if (currentRole === 'parent') { selectRole('student'); setupRoleUI(); }
+    else showSection('studentDashboard'); 
+}
+
+// ─── TOASTS ───
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+    toast.innerHTML = `<span style="font-size:18px">${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// ─── NOTIFICATIONS ───
+function toggleNotifications() {
+    document.getElementById('notificationPanel').classList.toggle('active');
+}
+
+function markRead(element) {
+    element.classList.remove('unread');
+    updateBadge();
+}
+
+function updateBadge() {
+    const unread = document.querySelectorAll('.notif-item.unread').length;
+    const badge = document.getElementById('notifBadge');
+    badge.textContent = unread;
+    badge.style.display = unread > 0 ? 'flex' : 'none';
+    badge.classList.toggle('ping', unread > 0);
+}
+
+// ─── MODALS ───
+function openPayFees() { document.getElementById('payFeesModal').classList.add('active'); }
+function openReportAbsence() { document.getElementById('reportAbsenceModal').classList.add('active'); }
+function openAttendanceHistory() { document.getElementById('attendanceModal').classList.add('active'); }
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('active');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('active');
+    });
+});
+
+// ─── M-PESA ───
+function processPayment() {
+    const amount = document.getElementById('feeAmount').value;
+    showToast(`M-Pesa STK push sent for KES ${amount}`, 'success');
+    setTimeout(() => {
+        showToast('✅ Payment confirmed! Receipt #MPESA-' + Date.now().toString().slice(-6), 'success');
+        closeModal('payFeesModal');
+    }, 3000);
+}
+
+// ─── ABSENCE ───
+function submitAbsence() {
+    const student = document.getElementById('absentStudent').value;
+    const reason = document.getElementById('absenceReason').value;
+    const reasonText = document.getElementById('absenceReason').options[document.getElementById('absenceReason').selectedIndex].text;
+    showToast(`Absence reported: ${student.split('—')[0].trim()} — ${reasonText}`, 'success');
+    closeModal('reportAbsenceModal');
+
+    const absentCount = document.getElementById('absentCount');
+    if (absentCount) absentCount.textContent = parseInt(absentCount.textContent) + 1;
+    const presentCount = document.getElementById('presentCount');
+    if (presentCount) presentCount.textContent = Math.max(0, parseInt(presentCount.textContent) - 1);
+}
+
+// ─── SCANNER ───
+function simulateScan(type) {
+    const names = ['James Mwangi', 'Wanjiku Muthoni', 'Peter Kamau', 'Sarah Otieno'];
+    const name = names[Math.floor(Math.random() * names.length)];
+    const initials = name.split(' ').map(n => n[0]).join('');
+    const time = new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' });
+
+    const scanLog = document.getElementById('scanLog');
+    const item = document.createElement('div');
+    item.className = 'list-item';
+    item.style.animation = 'slide-up 0.3s ease';
+    item.innerHTML = `
+        <div class="li-avatar" style="background:linear-gradient(135deg,var(--success),#00c853);box-shadow:0 4px 15px rgba(0,230,118,0.3)">${initials}</div>
+        <div class="li-info">
+            <h4>${name}</h4>
+            <p>Form 3B • Adm: ${4000 + Math.floor(Math.random() * 1000)}</p>
+        </div>
+        <div class="li-meta">
+            <div class="time">${time}</div>
+            <span class="tag tag-${type === 'present' ? 'present' : 'absent'}">${type === 'present' ? 'IN' : 'OUT'}</span>
+        </div>
+    `;
+    scanLog.insertBefore(item, scanLog.firstChild);
+    showToast(`${name} scanned ${type === 'present' ? 'in' : 'out'}`, 'success');
+}
+
+// ─── EXAM MODE ───
+function scanFingerprint() {
+    const scanner = document.getElementById('fpScanner');
+    const result = document.getElementById('verificationResult');
+
+    scanner.classList.add('scanning');
+    scanner.textContent = '🔍';
+
+    setTimeout(() => {
+        scanner.classList.remove('scanning');
+        scanner.classList.add('matched');
+        scanner.textContent = '✅';
+        result.style.display = 'block';
+        showToast('Fingerprint + Photo verified for KNEC', 'success');
+
+        setTimeout(() => {
+            scanner.classList.remove('matched');
+            scanner.textContent = '👆';
+            result.style.display = 'none';
+        }, 4000);
+    }, 2000);
+}
+
+// ─── EMERGENCY ───
+function toggleEmergency() {
+    emergencyActive = !emergencyActive;
+    const banner = document.getElementById('emergencyBanner');
+    const btn = document.getElementById('emergencyBtn');
+    const btnText = document.getElementById('emergencyBtnText');
+    const rollCard = document.getElementById('rollCallCard');
+
+    if (emergencyActive) {
+        banner.classList.add('active');
+        btn.classList.add('active');
+        btnText.textContent = 'DEACTIVATE LOCKDOWN';
+        showToast('🚨 EMERGENCY LOCKDOWN ACTIVATED', 'error');
+
+        const rollGrid = document.getElementById('rollGrid');
+        rollGrid.innerHTML = '';
+        const students = ['JM', 'WM', 'PK', 'SO', 'GK', 'AO', 'BM', 'CN', 'DO', 'EW', 'FK', 'HL', 'IN', 'JK', 'LM'];
+        students.forEach((s) => {
+            const div = document.createElement('div');
+            div.className = 'roll-item unchecked';
+            div.textContent = s;
+            div.onclick = function() {
+                this.classList.toggle('safe');
+                this.classList.toggle('unchecked');
+                this.classList.toggle('missing');
+                updateMissingCount();
+            };
+            rollGrid.appendChild(div);
+        });
+        rollCard.style.display = 'block';
+        updateMissingCount();
+    } else {
+        banner.classList.remove('active');
+        btn.classList.remove('active');
+        btnText.textContent = 'ACTIVATE EMERGENCY LOCKDOWN';
+        rollCard.style.display = 'none';
+        showToast('Emergency lockdown deactivated', 'success');
+    }
+}
+
+function updateMissingCount() {
+    const unchecked = document.querySelectorAll('.roll-item.unchecked').length;
+    document.getElementById('missingCount').textContent = unchecked + ' Missing';
+}
+
+function completeRollCall() {
+    const safe = document.querySelectorAll('.roll-item.safe').length;
+    const total = document.querySelectorAll('.roll-item').length;
+    showToast(`Roll call: ${safe}/${total} students safe`, 'success');
+}
+
+// ─── QR TIMER ───
+function startQRTimer() {
+    setInterval(() => {
+        qrTimer--;
+        if (qrTimer <= 0) qrTimer = 30;
+        const timerEl = document.getElementById('qrTimer');
+        if (timerEl) timerEl.textContent = qrTimer;
+    }, 1000);
+}
+
+// ─── STUDENT DETAIL ───
+function showStudentDetail(name) {
+    document.getElementById('studentDetailTitle').textContent = name;
+    const content = document.getElementById('studentDetailContent');
+    content.innerHTML = `
+        <div style="text-align:center;margin-bottom:24px">
+            <div style="width:90px;height:90px;background:linear-gradient(135deg,var(--danger),var(--magenta));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:36px;box-shadow:0 8px 30px rgba(255,23,68,0.3);border:3px solid rgba(255,255,255,0.1)">
+                ${name.split(' ').map(n => n[0]).join('')}
+            </div>
+            <h3 style="margin-top:16px;font-size:20px">${name}</h3>
+            <p style="color:var(--text-muted)">Form 3B • Adm: 4521</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Attendance This Term</div>
+                <div style="font-size:28px;font-weight:800;color:var(--danger);font-family:'Space Grotesk',sans-serif;margin-top:4px">62%</div>
+                <div style="height:8px;background:var(--bg-deep);border-radius:4px;margin-top:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.06)">
+                    <div style="width:62%;height:100%;background:linear-gradient(90deg,var(--danger),var(--magenta));border-radius:4px;box-shadow:0 0 10px rgba(255,23,68,0.3)"></div>
+                </div>
+            </div>
+            <div style="padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Days Absent (This Month)</div>
+                <div style="font-size:28px;font-weight:800;color:var(--danger);font-family:'Space Grotesk',sans-serif;margin-top:4px">8 days</div>
+            </div>
+            <div style="padding:16px;background:var(--bg-glass);border-radius:var(--radius);border:1px solid rgba(255,255,255,0.06)">
+                <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Last Seen</div>
+                <div style="font-size:16px;font-weight:600;margin-top:4px">Wednesday, 16 July 2026</div>
+            </div>
+        </div>
+        <button class="btn btn-magenta" style="margin-top:20px" onclick="closeModal('studentDetailModal');showToast('Parent notification sent', 'success')">
+            <span>📧</span> Notify Parent
+        </button>
+    `;
+    document.getElementById('studentDetailModal').classList.add('active');
+}
+
+// ─── KEYBOARD & PWA ───
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+        document.getElementById('notificationPanel').classList.remove('active');
+    }
+});
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('data:text/javascript,' + encodeURIComponent(`
+        self.addEventListener('install', e => self.skipWaiting());
+        self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));
+    `)).catch(() => {});
+}
+
+if ('Notification' in window) Notification.requestPermission();
+
+console.log('%c🎓 KUFICHA 2.0', 'font-size:24px;font-weight:800;color:#00f5d4');
+console.log('%cLoaded with vibrant UI', 'font-size:14px;color:#f72585');
+</script>
+</body>
+</html>
